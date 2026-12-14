@@ -1,6 +1,7 @@
+import { tailor, groom } from './tailoring.js';
 // キャラクター: 彫刻した頭部、眼球とまぶた、髪・ひげ・眉、仕立ての服、5本指の手、IK（腕の自動姿勢）
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from 'three';
 import { clamp, Ease } from './util.js';
 import { Tex } from './textures.js';
 import { Models } from './models.js';
@@ -8,15 +9,15 @@ import { HEADS, sculptGeometry, facePoint } from './face.js';
 
 export const CHARS = [
   { name: 'ヴィクター', skin: '#c9a08a', lip: '#a05a58', lipAmt: 0.3, hair: '#24170e', brow: '#1e130a', iris: '#5a3a1e', stubble: 0.7, mustache: true, recede: 0.7,
-    jacket: { kind: 'suit', color: '#33363c', alt: '#555960' }, vz: { kind: 'tie', shirt: '#ece6da', tie: '#5a1018' }, pants: '#24262a', shoes: '#140d08',
+    jacket: { kind: 'suit', color: '#222c37', alt: '#888079' }, vz: { kind: 'tie', shirt: '#ece6da', tie: '#5a1018' }, pants: '#24262a', shoes: '#140d08',
     hat: 'fedora', hatCol: '#3c3d41', band: '#121212' },
-  { name: 'ローザ', skin: '#e3bfab', lip: '#b0182a', lipAmt: 0.85, hair: '#4a180c', brow: '#331006', iris: '#3e6a40', stubble: 0, blush: 0.9, eyeShadow: 0.45, lashes: true, longHair: true, browThick: 0.75,
+  { name: 'ローザ', skin: '#e3bfab', lip: '#b0182a', lipAmt: 0.85, hair: '#802612', brow: '#331006', iris: '#3e6a40', stubble: 0, blush: 0.9, eyeShadow: 0.45, lashes: true, longHair: true, browThick: 0.75,
     jacket: { kind: 'velvet', color: '#6a1018' }, vz: { kind: 'skin' }, pants: '#1e1416', shoes: '#2a0a0e',
-    hat: 'wide', hatCol: '#470d13', band: '#c9a14a' },
+    hat: 'wide', hatCol: '#671322', band: '#c9a14a' },
   { name: 'ハンク', skin: '#a8806a', lip: '#8a4a40', lipAmt: 0.25, hair: '#2b1b0d', brow: '#1f1309', iris: '#3a5a8a', stubble: 1, beard: true, mustache: true, browThick: 1.3,
-    jacket: { kind: 'suit', color: '#4a4f2e' }, vz: { kind: 'plaid', shirt: '#7a1a1a', tie: '#1a1a1a' }, pants: '#2b2a22', shoes: '#22160c',
+    jacket: { kind: 'suit', color: '#41412a' }, vz: { kind: 'plaid', shirt: '#7a1a1a', tie: '#1a1a1a' }, pants: '#2b2a22', shoes: '#22160c',
     hat: 'beanie', hatCol: '#6a5a34', band: '#4a3c22' },
-  { name: 'ミロ', skin: '#e6cbb8', lip: '#9a6060', lipAmt: 0.25, hair: '#aaa294', brow: '#8e877b', iris: '#6a7480', stubble: 0.25, mustache: true, gray: true, recede: 1.0,
+  { name: 'ミロ', skin: '#e6cbb8', lip: '#9a6060', lipAmt: 0.25, hair: '#c3bbae', brow: '#696254', iris: '#6a7480', stubble: 0.25, mustache: true, gray: true, recede: 1.0,
     jacket: { kind: 'velvet', color: '#3b2858' }, vz: { kind: 'bow', shirt: '#efe9df', tie: '#5a1426' }, sleeves: '#d4cec2', pants: '#1a1a24', shoes: '#0e0e10',
     hat: 'top', hatCol: '#121214', band: '#5a1426', monocle: true, lidOpen: 0.75 },
 ];
@@ -46,7 +47,7 @@ const POSE = {
 };
 
 // 輪郭光（リムライト）: どの席から見ても、人物の縁（特に上側）がほんのり青白く光って暗い背景から浮かび上がる
-export const RIM = { color: { value: new THREE.Color(0x8aa6ff) }, strength: { value: 0.42 } };
+export const RIM = { color: { value: new THREE.Color(0x66b8ea) }, strength: { value: 0.26 } };
 function addRim(m) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.rimColor = RIM.color; sh.uniforms.rimStrength = RIM.strength;
@@ -65,7 +66,7 @@ function charMats(ci) {
   if (matCache[ci]) return matCache[ci];
   const C = CHARS[ci];
   const sk = Tex.skin(ci, C), bs = Tex.bodySkin(ci, C);
-  const face = new THREE.MeshPhysicalMaterial({ map: Tex.tex(sk.map), normalMap: Tex.tex(sk.normal, null, false), normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.52, sheen: 0.22, sheenColor: new THREE.Color('#ffb4a0'), sheenRoughness: 0.6, clearcoat: 0.06, clearcoatRoughness: 0.6, envMapIntensity: 0.35 });
+  const face = new THREE.MeshPhysicalMaterial({ map: Tex.tex(sk.map), normalMap: Tex.tex(sk.normal, null, false), normalScale: new THREE.Vector2(0.24, 0.24), roughness: 0.64, sheen: 0.22, sheenColor: new THREE.Color('#ffb4a0'), sheenRoughness: 0.6, clearcoat: 0.06, clearcoatRoughness: 0.6, envMapIntensity: 0.35 });
   const body = new THREE.MeshPhysicalMaterial({ map: Tex.tex(bs.map, [2, 2]), normalMap: Tex.tex(bs.normal, [2, 2], false), normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.55, sheen: 0.22, sheenColor: new THREE.Color('#ffb4a0'), sheenRoughness: 0.6, envMapIntensity: 0.35 });
   const fab = (kind, col, alt, rep = [3, 3], o = {}) => { const f = Tex.fabric(kind, col, alt); return new THREE.MeshPhysicalMaterial(Object.assign({ map: Tex.tex(f.map, rep), normalMap: Tex.tex(f.normal, rep, false), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.82, sheen: kind === 'velvet' ? 0.6 : 0.25, sheenColor: new THREE.Color(col).lerp(new THREE.Color('#ffffff'), 0.15), sheenRoughness: 0.55, envMapIntensity: 0.25 }, o)); };
   const jacket = fab(C.jacket.kind, C.jacket.color, C.jacket.alt, [3, 3]);
@@ -74,12 +75,13 @@ function charMats(ci) {
   const pants = fab('suit', C.pants, null, [3, 3]);
   const shoe = new THREE.MeshPhysicalMaterial({ color: C.shoes, roughness: 0.32, clearcoat: 0.6, envMapIntensity: 0.6 });
   const hatF = fab(C.hat === 'beanie' ? 'knit' : 'felt', C.hatCol, null, C.hat === 'beanie' ? [6, 3] : [2, 2]);
+  hatF.side=THREE.DoubleSide;
   const band = fab('shirt', C.band, null, [4, 1]);
+  if (ci===1) { band.metalness=.52;band.roughness=.36; }
   const eye = new THREE.MeshPhysicalMaterial({ map: Tex.tex(Tex.eye(C.iris)), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.1 });
   const hairM = (canvas) => new THREE.MeshStandardMaterial({ map: Tex.tex(canvas), alphaTest: 0.4, roughness: 0.55, envMapIntensity: 0.3, side: THREE.FrontSide });
   const scalp = hairM(Tex.hairMask(ci, C, 'scalp'));
-  const beard = (C.beard || C.mustache) ? hairM(Tex.hairMask(ci, C, 'beard')) : null;
-  const browL = hairM(Tex.hairMask(ci, C, 'brow', 1)), browR = hairM(Tex.hairMask(ci, C, 'brow', -1));
+  const beard = C.beard ? hairM(Tex.hairMask(ci, C, 'beard')) : null;
   let vz = null;
   if (C.vz.kind === 'skin') vz = new THREE.MeshPhysicalMaterial({ map: Tex.tex(Tex.vzone('skin', C.skin)), alphaTest: 0.5, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#ff8f78'), envMapIntensity: 0.3 });
   else vz = new THREE.MeshPhysicalMaterial({ map: Tex.tex(Tex.vzone(C.vz.kind, C.vz.shirt, C.vz.tie)), alphaTest: 0.5, roughness: 0.75, sheen: 0.3, envMapIntensity: 0.3 });
@@ -88,7 +90,7 @@ function charMats(ci) {
   const mouth = new THREE.MeshStandardMaterial({ color: 0x1a0606, roughness: 0.9 });
   const teeth = new THREE.MeshPhysicalMaterial({ color: 0xe8e0cc, roughness: 0.3, clearcoat: 0.5 });
   [face, body, jacket, sleeve, shirt, pants, shoe, hatF, band, vz, longHair, scalp, beard].forEach(m => m && addRim(m));
-  return (matCache[ci] = { face, body, jacket, sleeve, shirt, pants, shoe, hatF, band, eye, scalp, beard, browL, browR, vz, longHair, lash, mouth, teeth });
+  return (matCache[ci] = { face, body, jacket, sleeve, shirt, pants, shoe, hatF, band, eye, scalp, beard, vz, longHair, lash, mouth, teeth });
 }
 
 const geoCache = {};
@@ -99,7 +101,6 @@ function headGeos(ci) {
     head: sculptGeometry(THREE, P, hi ? 112 : 72, hi ? 80 : 52),
     scalp: sculptGeometry(THREE, P, 72, 52, 0.0045),
     beard: sculptGeometry(THREE, P, 72, 52, 0.0032),
-    brow: sculptGeometry(THREE, P, 72, 52, 0.0018),
   });
 }
 
@@ -171,26 +172,25 @@ export function buildHand(side, skinMat) {
 // 帽子（回転体で形を作る）
 function buildHat(kind, M) {
   const g = new THREE.Group();
-  const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+  const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.slice().reverse().map(([r, y]) => new THREE.Vector2(r, y)), seg);
   if (kind === 'fedora') {
     const geo = lathe([[0.001, 0.13], [0.05, 0.128], [0.085, 0.118], [0.105, 0.098], [0.114, 0.05], [0.116, 0.012], [0.12, 0.004], [0.165, 0.002], [0.198, 0.008], [0.205, 0.016], [0.2, 0.011], [0.16, 0.0], [0.115, -0.004], [0.11, -0.004]]);
     geo.scale(1, 1, 1.12);
     const m = Models.mesh(geo, M.hatF); g.add(m);
     const pinch = Models.mesh(new THREE.SphereGeometry(0.06, 24, 12), M.hatF); pinch.scale.set(1, 0.25, 1.4); pinch.position.y = 0.118; g.add(pinch);
-    const band = Models.mesh(new THREE.CylinderGeometry(0.1172, 0.118, 0.026, 64, 1, true), M.band); band.scale.z = 1.12; band.position.y = 0.022; g.add(band);
-    g.position.set(0, 0.062, -0.006); g.rotation.x = -0.08; g.scale.set(0.8, 0.85, 0.82);
+    const band = Models.mesh(new THREE.CylinderGeometry(0.1192, 0.12, 0.026, 64, 1, true), M.band); band.scale.z = 1.12; band.position.y = 0.022; g.add(band);
+    g.position.set(0, 0.062, -0.006); g.rotation.x = -0.04; g.rotation.z=-.09; g.scale.set(0.8, 0.85, 0.82);
   } else if (kind === 'wide') {
     const geo = lathe([[0.001, 0.115], [0.06, 0.112], [0.095, 0.095], [0.11, 0.06], [0.115, 0.02], [0.12, 0.008], [0.2, 0.0], [0.255, -0.016], [0.262, -0.01], [0.21, 0.004], [0.12, 0.0], [0.112, -0.004]]);
     const m = Models.mesh(geo, M.hatF); g.add(m);
     const band = Models.mesh(new THREE.CylinderGeometry(0.116, 0.118, 0.022, 64, 1, true), M.band); band.position.y = 0.02; g.add(band);
-    const feather = Models.mesh(new THREE.ConeGeometry(0.014, 0.22, 8), M.band); feather.position.set(0.1, 0.09, -0.04); feather.rotation.z = -0.7; feather.rotation.x = -0.3; g.add(feather);
     g.position.set(0, 0.058, -0.004); g.rotation.z = 0.12; g.rotation.x = -0.05; g.scale.set(0.82, 0.85, 0.84);
   } else if (kind === 'beanie') {
     const geo = lathe([[0.001, 0.155], [0.05, 0.15], [0.09, 0.128], [0.118, 0.085], [0.126, 0.04], [0.127, 0.0], [0.126, -0.02]], 48);
     geo.scale(1, 1, 1.15);
     const m = Models.mesh(geo, M.hatF); g.add(m);
     const fold = Models.mesh(new THREE.TorusGeometry(0.124, 0.012, 10, 48), M.hatF); fold.rotation.x = Math.PI / 2; fold.scale.set(1, 1.15, 2.2); fold.position.y = 0.0; g.add(fold);
-    g.position.set(0, 0.03, -0.006); g.rotation.x = -0.2; g.scale.set(0.69, 0.78, 0.7);
+    g.position.set(0, 0.052, -0.006); g.rotation.x = -0.10; g.scale.set(0.69, 0.78, 0.7);
   } else {
     const geo = lathe([[0.001, 0.215], [0.1, 0.215], [0.108, 0.205], [0.098, 0.03], [0.1, 0.012], [0.14, 0.008], [0.168, 0.016], [0.172, 0.01], [0.14, 0.0], [0.1, -0.004]]);
     geo.scale(1, 1, 1.1);
@@ -293,7 +293,7 @@ export class Avatar {
     const hip = Models.mesh(new THREE.SphereGeometry(0.17, 28, 16), M.pants); hip.scale.set(1.05, 0.55, 0.8); hip.position.set(0, 0.55, 0.0); this.body.add(hip);
     // ---- 胴体（回転体の上着）----
     this.torso = new THREE.Group(); this.torso.position.set(0, 0.52, -0.02); this.body.add(this.torso);
-    const prof = [[0.0, 0.0], [0.152, 0.0], [0.158, 0.06], [0.15, 0.16], [0.156, 0.26], [0.172, 0.36], [0.19, 0.45], [0.198, 0.515], [0.192, 0.56], [0.17, 0.59], [0.125, 0.615], [0.07, 0.632], [0.0, 0.638]];
+    const prof = [[0.0, 0.0], [0.152, 0.0], [0.158, 0.06], [0.15, 0.16], [0.156, 0.26], [0.172, 0.36], [0.19, 0.45], [0.218, 0.515], [0.214, 0.56], [0.174, 0.59], [0.125, 0.615], [0.07, 0.632], [0.0, 0.638]];
     const torsoGeo = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 64);
     torsoGeo.scale(1, 1, 0.66);
     this.torso.add(Models.mesh(torsoGeo, M.jacket));
@@ -305,9 +305,10 @@ export class Avatar {
       const bt = Models.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.005, 16), Models.m(0x1a1410, { roughness: 0.3 }));
       bt.rotation.x = Math.PI / 2; bt.position.set(0, by, 0.156 * 0.66 + 0.004); this.torso.add(bt);
     }
+    tailor(this,prof);
     // ---- 首と頭 ----
     this.neck = new THREE.Group(); this.neck.position.set(0, 0.615, 0); this.torso.add(this.neck);
-    const nk = Models.mesh(new THREE.CylinderGeometry(0.048, 0.058, 0.11, 28), M.body); nk.position.set(0, 0.02, 0.0); this.neck.add(nk);
+    const nk = Models.mesh(new THREE.CylinderGeometry(0.043, 0.056, 0.136, 28), M.body); nk.position.set(0, 0.021, -0.009); this.neck.add(nk);
     this.nkMesh = nk;
     // 伸びる首（ふだんは非表示）
     this.neckTube = new THREE.Mesh(makeNeckGeo(), M.body); this.neckTube.visible = false; this.neckTube.castShadow = true; this.neckTube.frustumCulled = false;
@@ -315,13 +316,11 @@ export class Avatar {
     this.nkTgt = { len: 0, dir: 0 }; this.nkLen = 0; this.nkDir = 0;
     if (C.vz.kind !== 'skin') { const col = Models.mesh(new THREE.CylinderGeometry(0.06, 0.066, 0.035, 32, 1, true), M.shirt); col.position.set(0, 0.008, 0.002); col.scale.z = 0.95; this.neck.add(col); }
     this.head = new THREE.Group(); this.head.rotation.order = 'YXZ'; this.head.position.set(0, 0.05, 0); this.neck.add(this.head);
-    this.headC = new THREE.Group(); this.headC.position.set(0, 0.105, 0.014); this.headC.scale.setScalar(1.06); this.head.add(this.headC);
+    this.headC = new THREE.Group(); this.headC.position.set(0, 0.105, 0.014); this.headC.scale.setScalar([1.25,1.22,1.28,1.23][ci]); this.head.add(this.headC);
     const hc = this.headC;
     hc.add(Models.mesh(HG.head, M.face));
     const scalp = new THREE.Mesh(HG.scalp, M.scalp); scalp.castShadow = true; hc.add(scalp);
     if (M.beard) { const bd = new THREE.Mesh(HG.beard, M.beard); hc.add(bd); }
-    this.browMeshes = [new THREE.Mesh(HG.brow, M.browL), new THREE.Mesh(HG.brow, M.browR)];
-    this.browMeshes.forEach(b => hc.add(b));
     // ears
     for (const s of [-1, 1]) {
       const ear = new THREE.Group();
@@ -334,28 +333,28 @@ export class Avatar {
     this.eyes = [];
     for (const s of [-1, 1]) {
       const fp = facePoint(P, s * 0.40, 0.115);
-      const eg = new THREE.Group(); eg.position.set(fp[0], fp[1], fp[2] - 0.0068);
+      const eg = new THREE.Group(); eg.position.set(fp[0], fp[1], fp[2] - 0.0072);
       const ball = new THREE.Group(); eg.add(ball);
-      const em = new THREE.Mesh(new THREE.SphereGeometry(0.0122, 28, 20), M.eye); em.rotation.y = -Math.PI / 2; ball.add(em);
-      const lidU = Models.mesh(new THREE.SphereGeometry(0.0134, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), M.face, false, false);
-      const lidL = Models.mesh(new THREE.SphereGeometry(0.0131, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), M.face, false, false);
+      const em = new THREE.Mesh(new THREE.SphereGeometry(0.014, 32, 20), M.eye); em.rotation.y = -Math.PI / 2; ball.add(em);
+      const lidU = Models.mesh(new THREE.SphereGeometry(0.0151, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), M.face, false, false);
+      const lidL = Models.mesh(new THREE.SphereGeometry(0.0149, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), M.face, false, false);
       lidL.rotation.x = Math.PI; eg.add(lidU, lidL);
       let lash = null;
-      if (C.lashes) { lash = new THREE.Mesh(new THREE.TorusGeometry(0.0134, 0.0011, 6, 24, Math.PI), M.lash); lash.rotation.set(Math.PI / 2, 0, 0); lidU.add(lash); }
+      { lash = new THREE.Mesh(new THREE.TorusGeometry(0.0151, C.lashes ? 0.00135 : 0.00075, 6, 24, Math.PI), M.lash); lash.rotation.set(Math.PI / 2, 0, 0); lidU.add(lash); }
       eg.userData = { ball, lidU, lidL };
       hc.add(eg); this.eyes.push(eg);
     }
     // mouth (open-mouth darkness + teeth)
     const mp = facePoint(P, 0, -0.553);
-    this.mouth = new THREE.Group(); this.mouth.position.set(mp[0], mp[1], mp[2] + 0.0009);
-    const mo = new THREE.Mesh(new THREE.CircleGeometry(0.011, 24), M.mouth); mo.scale.set(1.5, 0.05, 1); this.mouth.add(mo);
+    this.mouth = new THREE.Group(); this.mouth.position.set(mp[0], mp[1], mp[2] + 0.0074);
+    const mo = new THREE.Mesh(new THREE.CircleGeometry(0.011, 24), M.mouth); mo.scale.set(1.7, 0.05, 1); this.mouth.add(mo);
     const te = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.004), M.teeth); te.position.set(0, 0.002, 0.0003); te.visible = false; this.mouth.add(te);
     this.mouthO = mo; this.teeth = te;
     hc.add(this.mouth);
     if (C.monocle) {
       const fp = facePoint(P, -0.40, 0.115);
-      const mo2 = Models.mesh(new THREE.TorusGeometry(0.016, 0.0018, 8, 32), Models.m(0xc9a14a, { metalness: 1, roughness: 0.2, envMapIntensity: 1.5 }), false, false);
-      mo2.position.set(fp[0], fp[1], fp[2] + 0.006); hc.add(mo2);
+      const mo2 = Models.mesh(new THREE.TorusGeometry(0.018, 0.0018, 8, 32), Models.m(0xc9a14a, { metalness: 1, roughness: 0.2, envMapIntensity: 1.5 }), false, false);
+      mo2.position.set(fp[0], fp[1], fp[2] + 0.015); hc.add(mo2);
       const lens = new THREE.Mesh(new THREE.CircleGeometry(0.016, 24), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0, clearcoat: 1, envMapIntensity: 2 }));
       lens.position.copy(mo2.position); hc.add(lens);
     }
@@ -366,6 +365,7 @@ export class Avatar {
       const lm = new THREE.Mesh(lh, M.longHair); lm.position.set(0, 0, -0.012); lm.castShadow = true; hc.add(lm);
     }
     this.hat = buildHat(C.hat, M); hc.add(this.hat);
+    groom(this);
     // ---- 腕 ----
     this.arms = { r: this.makeArm(-1), l: this.makeArm(1) };
     // 手札（他人からは裏面のみ）
@@ -400,11 +400,22 @@ export class Avatar {
   makeArm(side) {
     const M = this.M;
     const sh = new THREE.Group(); sh.position.set(side * 0.19, 0.515, 0); this.torso.add(sh);
-    const cap = Models.mesh(new THREE.SphereGeometry(0.064, 24, 16), M.sleeve); cap.scale.set(1, 0.9, 0.9); sh.add(cap);
-    const up = Models.mesh(new THREE.CylinderGeometry(0.058, 0.05, 0.27, 24), M.sleeve); up.position.y = -0.135; sh.add(up);
+    const cap = Models.mesh(new THREE.SphereGeometry(0.069, 24, 16), M.sleeve); cap.scale.set(1, 1.06, 1.06); sh.add(cap);
+    const sleeve=(profile,mat)=>{
+      const mesh=new THREE.LatheGeometry(profile.map(([y,r])=>new THREE.Vector2(r,y)),28);
+      const p=mesh.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x);
+        const crease=1+.023*Math.sin(6*a+y*21)+.017*Math.cos(a*9-y*38);
+        p.setXYZ(i,x*crease,y+.003*Math.sin(3*a+y*40),z*crease);
+      }
+      mesh.computeVertexNormals();
+      return Models.mesh(mesh,mat);
+    };
+    const up=sleeve([[-.272,.049],[-.24,.053],[-.23,.051],[-.221,.054],[-.204,.052],[-.14,.057],[-.06,.063],[-.012,.068],[.015,.066]], M.sleeve);sh.add(up);
     const el = new THREE.Group(); el.position.y = -0.27; sh.add(el);
     const elb = Models.mesh(new THREE.SphereGeometry(0.051, 20, 14), M.sleeve); el.add(elb);
-    const fo = Models.mesh(new THREE.CylinderGeometry(0.05, 0.043, 0.23, 24), M.sleeve); fo.position.y = -0.115; el.add(fo);
+    const fo=sleeve([[-.231,.042],[-.228,.046],[-.184,.045],[-.15,.049],[-.144,.046],[-.087,.051],[-.054,.054],[-.046,.051],[-.038,.055],[-.02,.052],[0,.051]],M.sleeve); el.add(fo);
     const cuff = Models.mesh(new THREE.CylinderGeometry(0.0445, 0.0445, 0.026, 24), M.shirt); cuff.position.y = -0.232; el.add(cuff);
     const wr = Models.mesh(new THREE.CylinderGeometry(0.027, 0.031, 0.05, 20), M.body); wr.position.y = -0.255; el.add(wr);
     const hand = buildHand(side, M.body);
@@ -536,13 +547,15 @@ export class Avatar {
     const k = 1 - Math.exp(-dt * 10);
     this.yaw += (this.tYaw - this.yaw) * k;
     this.pitch += (this.tPitch - this.pitch) * k;
-    const breathe = this.dead ? 0 : Math.sin(this.t * 1.6) * 0.012;
+    const breathe = this.dead ? 0 : Math.sin(this.t * (1.3+.1*this.ci)) * 0.017;
+    const calm = !this.dead && this.expr==='normal' && this.nkLen<.01 ? this.lookW : 0;
+    const tilt = calm*(Math.sin(this.t*.74)*.027 + [.035,-.06,.014,-.025][this.ci]);
     const shake = P.shake ? (Math.random() - 0.5) * P.shake : 0;
     this.body.position.set(P.bodyX, P.bodyY, 0);
     this.body.rotation.set(P.bodyRX, 0, P.bodyRZ);
     const yawB = clamp(this.yaw, -1.7, 1.7);   // 体と、首を伸ばしていないときの頭はふだんの範囲まで
     this.torso.rotation.set(P.lean + breathe + shake * 0.5, yawB * 0.22 * this.lookW + P.twist, P.side + shake * 0.4);
-    this.head.rotation.set(-this.pitch * this.lookW + P.hPitch + shake, yawB * 0.78 * this.lookW + P.hYaw + shake * 0.6, P.hRoll + shake * 0.5);
+    this.head.rotation.set(-this.pitch * this.lookW + P.hPitch + shake, yawB * 0.78 * this.lookW + P.hYaw + shake * 0.6, P.hRoll + tilt + shake * 0.5);
     // 首伸ばし
     const kn = 1 - Math.exp(-dt * 6), tl = this.dead ? 0 : this.nkTgt.len;
     this.nkLen += (tl - this.nkLen) * kn; this.nkDir += (this.nkTgt.dir - this.nkDir) * kn;
@@ -580,12 +593,15 @@ export class Avatar {
     }
     for (const eg of this.eyes) {
       const u = eg.userData;
-      u.lidU.rotation.x = lerpN(0.24, -0.3 * this.lidOpen, clamp(lid, 0, 1.4));
+      u.lidU.rotation.x = lerpN(0.24, -0.345 * this.lidOpen, clamp(lid, 0, 1.4));
       u.lidL.rotation.x = Math.PI + lerpN(0.2, 0.42, clamp(lid, 0, 1));
-      if (!this.dead) { u.ball.rotation.y = clamp(this.yaw * 0.25 * this.lookW, -0.4, 0.4); u.ball.rotation.x = clamp(-this.pitch * 0.25, -0.3, 0.3); }
+      if (!this.dead) { u.ball.rotation.y = clamp(this.yaw * 0.18 * this.lookW + calm*.10*Math.tanh(4*Math.sin(this.t*1.31)), -0.4, 0.4); u.ball.rotation.x = clamp(-this.pitch * 0.12, -0.3, 0.3); }
     }
-    this.browMeshes.forEach(b => { b.position.y = E.brow * 0.0045; });
-    this.mouthO.scale.y = 0.05 + E.mouth * 0.9;
+    this.browMeshes.forEach((b,i) => {
+      b.position.y = E.brow*.006 + (i===0 ? calm*.0035*Math.pow(Math.max(0,Math.sin(this.t*1.44)),6) : 0);
+    });
+    this.lowerLip.position.y=-E.mouth*.011;
+    this.mouthO.scale.y = 0.04 + E.mouth * 0.79;
     this.teeth.visible = E.mouth > 0.25;
   }
   armPose(arm, tg, k) {

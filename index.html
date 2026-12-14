@@ -6,15 +6,15 @@
 <title>Liar's Table — 嘘つきたちの卓</title>
 <meta name="description" content="ブラウザで遊べる3D一人称の心理戦デスゲーム。カード（リボルバー）とダイス（毒薬）の2モード。">
 <meta name="theme-color" content="#0b0806">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@700;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.js"}}</script>
 <script src="js/config.js"></script>
 </head>
 <body>
 <div id="app">
   <canvas id="c"></canvas>
+  <img hidden id="clubArt" src="assets/club.webp" alt="">
+  <img hidden id="courtArt" src="assets/court.webp" alt="">
   <div id="labels"></div>
   <div id="fx-vig" class="fx"></div>
   <div id="fx-green" class="fx"></div>
@@ -70,19 +70,19 @@
     <button id="mSound">🔊 サウンド: ON</button>
     <button id="mQuality">🖥 画質: 自動</button>
     <button id="mHints">💡 ヒント: ON</button>
-    <button id="mRules">📜 ルール</button>
+    <button id="mRules">ルール</button>
     <button id="mLeave">🚪 退出する</button>
   </div>
 
   <div id="title" class="screen">
     <div class="card">
-      <div class="logo"><h1>LIAR'S <span>TABLE</span></h1><p>嘘 つ き た ち の 卓</p></div>
-      <div class="field"><label>プレイヤー名</label><input id="nameIn" maxlength="12" placeholder="名前を入力" autocomplete="off"></div>
+      <div class="logo"><div class="sigil" aria-hidden="true"><svg viewBox="0 0 88 51" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 26 22 26 44 3 66 26 44 48 22 26M66 26H87 M29 14 44 0 59 14M29 37 44 51 59 37"/><path d="M23 26Q44 6 65 26Q44 46 23 26Z"/><circle cx="44" cy="26" r="7" fill="currentColor"/><circle cx="46" cy="24" r="2" fill="#171414" stroke="none"/></svg></div><h1>LIAR’S <span>TABLE</span></h1><p>嘘つきたちの卓</p></div>
+      <div class="field"><label for="nameIn">プレイヤー名</label><input id="nameIn" maxlength="12" placeholder="名前を入力" autocomplete="off"></div>
       <div class="stack">
         <button class="btn" id="goCreate">ロビーを作成</button>
         <button class="btn" id="goJoin">ロビーに参加</button>
-        <button class="btn ghost" id="goSolo">CPUと練習（オフライン）</button>
-        <button class="btn ghost small" id="goRules">ルールを見る</button>
+        <button class="btn ghost" id="goSolo">CPUと練習</button>
+        <button class="btn ghost small" id="goRules">遊び方</button>
       </div>
       <div id="netstat">オンライン接続を確認中…</div>
     </div>
@@ -93,7 +93,7 @@
       <h2>ロビーを作成</h2>
       <div class="field"><label>ロビーID</label><input id="cId" maxlength="16" autocomplete="off" autocapitalize="characters"></div>
       <div class="field"><label>パスワード</label><input id="cPw" maxlength="32" autocomplete="off" placeholder="参加者に伝える合言葉"></div>
-      <div class="field"><label>モード</label><div class="seg" id="cMode"><button data-m="card" class="on">カード（リボルバー）</button><button data-m="dice">ダイス（毒薬）</button></div></div>
+      <div class="field"><label>モード</label><div class="seg" id="cMode"><button data-m="card" class="on">カード<span>リボルバー</span></button><button data-m="dice">ダイス<span>毒薬</span></button></div></div>
       <div class="stack"><button class="btn" id="doCreate">作成する</button><button class="btn ghost small back">戻る</button></div>
       <div class="note err" id="cErr"></div>
     </div>
@@ -112,14 +112,14 @@
   <div id="lobbyScr" class="panel hidden">
     <h2 id="lobbyTitle">ロビー</h2>
     <div class="lobbyid" id="lobbyIdBox"><div><div style="font-size:11px;color:var(--mut)">ロビーID</div><b id="lobbyId"></b></div><button class="btn small ghost" id="copyId">コピー</button></div>
-    <div class="field" style="margin:6px 0"><label>モード</label><div class="seg" id="lMode"><button data-m="card">カード（リボルバー）</button><button data-m="dice">ダイス（毒薬）</button></div></div>
+    <div class="field" style="margin:6px 0"><label>モード</label><div class="seg" id="lMode"><button data-m="card">カード<span>リボルバー</span></button><button data-m="dice">ダイス<span>毒薬</span></button></div></div>
     <ul class="seats" id="seatList"></ul>
     <div id="hostCtl" class="stack" style="margin-top:6px">
       <div class="row2"><button class="btn small ghost" id="addBot">＋ CPUを追加</button><button class="btn small ghost" id="rmBot">− CPUを外す</button></div>
       <button class="btn" id="startBtn">ゲーム開始</button>
     </div>
     <div class="note" id="lobbyNote"></div>
-    <div class="row2" style="margin-top:8px"><button class="btn ghost small" id="lobbyQuick">かんたん説明</button><button class="btn ghost small" id="lobbyRules">📜 ルール</button></div>
+    <div class="row2" style="margin-top:8px"><button class="btn ghost small" id="lobbyQuick">かんたん説明</button><button class="btn ghost small" id="lobbyRules">ルール</button></div>
     <div class="stack" style="margin-top:8px"><button class="btn ghost small" id="leaveBtn">退出</button></div>
   </div>
 

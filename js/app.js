@@ -44,6 +44,7 @@ export const App = {
     const loop = (t) => {
       const rawDt = Math.max(0, (t - last) / 1000), dt = Math.min(0.25, rawDt); last = Math.max(last, t);
       this.fps = this.fps ? this.fps * 0.95 + (1 / Math.max(dt, 0.001)) * 0.05 : 30;
+      if (!this.role && !this.st) { requestAnimationFrame(loop); return; }
       try { this.tick(dt, rawDt); this.autoQuality(dt); } catch (e) { console.error(e); }
       requestAnimationFrame(loop);
     };
@@ -62,8 +63,8 @@ export const App = {
       ns.innerHTML = 'オンライン対戦は、claude.ai にサインインし、このページの共有（招待）を受けた人どうしで使えます（CPU練習は可能）。';
       $('#goCreate').disabled = true; $('#goJoin').disabled = true;
     } else if (p2pSupported()) {
-      this.transport = 'p2p'; ns.textContent = '● オンライン対戦: 利用可能（P2P）'; ns.className = 'ok';
-      loadPeerJS().catch(() => { ns.textContent = 'P2Pライブラリを読み込めませんでした（CPU練習は可能）'; ns.className = ''; });
+      this.transport = 'p2p'; ns.className = 'ok';
+      ns.textContent = navigator.onLine ? 'オンライン対戦対応  ·  2〜4人' : 'オフライン  ·  CPU練習ができます';
     } else {
       ns.innerHTML = 'このブラウザではオンライン対戦が使えません（CPU練習は可能）。';
       $('#goCreate').disabled = true; $('#goJoin').disabled = true;
@@ -91,7 +92,7 @@ export const App = {
   },
   // ---- 画質 ----
   applyQualityPref() {
-    const q = this.qualityPref === 'auto' ? 'high' : this.qualityPref;
+    const q = this.qualityPref === 'auto' ? (this.world.mobile ? 'medium' : 'high') : this.qualityPref;
     this.world.setQuality(q);
     const label = { auto: '自動', high: '高', medium: '中', low: '低' }[this.qualityPref];
     $('#mQuality').textContent = '🖥 画質: ' + label;
@@ -197,6 +198,7 @@ export const App = {
   placeCheat() {
     const el = $('#pilePanel');
     if (el.classList.contains('hidden')) return;
+    if (!el.classList.contains('cheat')) { el.style.transform='none'; return; }
     const p = this.world.screenOf(0, 0.84, 0), w = innerWidth, h = innerHeight;
     const ew = el.offsetWidth || 180, eh = el.offsetHeight || 80;
     const dock = this._dock || 160;
@@ -235,8 +237,8 @@ export const App = {
   feed(msg) {
     const f = $('#feed'), d = document.createElement('div');
     d.textContent = msg; f.appendChild(d);
-    while (f.children.length > 3) f.removeChild(f.firstChild);
-    setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 700); }, 5000);
+    while (f.children.length > 1) f.removeChild(f.firstChild);
+    setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 700); }, 3100);
   },
   bindUI() {
     const unlock = () => Snd.init();
@@ -582,13 +584,13 @@ export const App = {
       case 'start':
         $('#quick').classList.add('hidden');
         this.resetNeck();
-        this.feed('席替え！ 今回の席順はランダムです');
+        $('#feed').replaceChildren();
         W.resetTable(ev.md); W.setPlayers(st, this.mySeat);
         $('#lobbyScr').classList.add('hidden'); $('#overScr').classList.add('hidden');
         W.look.yaw = 0; W.look.pitch = W.defaultPitch();
-        this.feed('ゲーム開始！');
+        
         break;
-      case 'round': W.evRound(ev); this.feed(`ラウンド${ev.rn}: ${CARD_LABEL[ev.tc]}（${CARD_JP[ev.tc]}）のテーブル`); this.bubbles = {}; break;
+      case 'round': W.evRound(ev);  this.bubbles = {}; break;
       case 'play': W.evPlay(ev); this.feed(`${nm(ev.s)}：${CARD_LABEL[ev.tc]}を${ev.n}枚 出した`); this.bubble(ev.s, `${CARD_LABEL[ev.tc]} ×${ev.n}`); break;
       case 'liar': W.evLiar(ev); this.feed(`${nm(ev.s)} → ${nm(ev.tg)}「ライアー！」${ev.fz ? '（自動）' : ''}`); this.bubbles = {}; break;
       case 'shot':
@@ -670,11 +672,11 @@ export const App = {
       const rel = j => { const d = (j - i + 4) % 4; return d === 1 ? 0.78 : d === 3 ? -0.78 : 0; };
       let yaw = 0, pitch = -0.35;
       if (st.ph === 'turn') {
-        if (st.tu === i) { yaw = (Math.random() - 0.5) * 0.3; pitch = -0.55; }
+        if (st.tu === i) { yaw = (Math.random() - 0.5) * 0.3; pitch = Math.random()<0.55 ? -0.32 : -0.055; }
         else if (Math.random() < 0.7) { yaw = rel(st.tu); pitch = -0.02; }
-        else { yaw = (Math.random() - 0.5) * 1.6; pitch = -0.1 - Math.random() * 0.3; }
+        else { yaw = (Math.random() - 0.5) * 1.6; pitch = -0.045 - Math.random() * 0.16; }
       } else if (st.ph === 'reveal' || st.ph === 'agari') { yaw = 0; pitch = -0.6; }
-      else { yaw = (Math.random() - 0.5) * 2; pitch = -0.1 - Math.random() * 0.3; }
+      else { yaw = (Math.random() - 0.5) * 2; pitch = -0.045 - Math.random() * 0.16; }
       b.yaw = yaw; b.pitch = pitch;
     }
     av.look(b.yaw, b.pitch);
@@ -697,7 +699,7 @@ export const App = {
       else if (st.md === 'card') {
         const busy = seat.busy && st.ph === 'shot';
         const sh = busy ? Math.max(0, p.sh - 1) : p.sh;
-        status = inGame ? `🔫 残り ${6 - sh}/6　🂠 ${p.hc}` : '🔫 6/6';
+        status = inGame ? `残り ${6 - sh}/6  ·  ${p.hc} 枚` : '残り 6/6';
       } else {
         const busy = seat.busy && st.ph === 'drink';
         const ps = busy ? Math.max(0, p.ps - 1) : p.ps;
@@ -741,7 +743,7 @@ export const App = {
     // table info
     const ti = $('#tableinfo');
     if (!inGame) ti.innerHTML = `<b>${st.md === 'card' ? 'カード' : 'ダイス'}</b><span class="sub">${this.role === 'offline' ? 'CPU練習' : 'ロビー ' + esc(this.lobbyId)}</span>`;
-    else if (st.md === 'card') ti.innerHTML = st.tc ? `<b>${CARD_LABEL[st.tc]} のテーブル</b><span class="sub">場 ${st.pile}枚${st.lp ? '・直前 ' + (st.pl[st.lp.s] ? esc(st.pl[st.lp.s].n) : '') + ' ' + st.lp.n + '枚' : ''}</span>` : '';
+    else if (st.md === 'card') ti.innerHTML = st.tc ? `<b>${CARD_LABEL[st.tc]} のテーブル</b><span class="sub">第${st.rn}ラウンド　場 ${st.pile}枚</span>` : '';
     else ti.innerHTML = `<b>ダイス</b><span class="sub">場に全${this.totalDice()}個</span>`;
     // turn info
     const tt = $('#turntext'), tinfo = $('#turninfo');
@@ -753,7 +755,7 @@ export const App = {
     else if (st.ph === 'roll') txt = 'ダイスを振っています';
     else if (st.ph === 'reveal') txt = '公開中…';
     else if (st.ph === 'agari') txt = 'あがり！';
-    else if (st.ph === 'shot') txt = '🔫 ロシアンルーレット';
+    else if (st.ph === 'shot') txt = 'ロシアンルーレット';
     else if (st.ph === 'drink') txt = '☠ 毒';
     else if (st.ph === 'over') txt = 'ゲーム終了';
     tt.textContent = txt;
@@ -765,7 +767,7 @@ export const App = {
       ms.classList.remove('hidden');
       const dead = !me.a || this.world.ghost;
       if (dead && !this.world.seats[this.mySeat].busy) ms.innerHTML = '<span class="big">💀 観戦中</span>';
-      else if (st.md === 'card') ms.innerHTML = `<span class="big">🔫 残り ${6 - me.sh}/6</span>`;
+      else if (st.md === 'card') ms.innerHTML = `<span class="big">残り ${6 - me.sh}/6</span>`;
       else ms.innerHTML = `<span class="big">☠ 毒 ${me.ps}/2</span>`;
     } else if (inGame && !me) { ms.classList.remove('hidden'); ms.innerHTML = '<span class="big">👁 観戦中</span>'; }
     else ms.classList.add('hidden');
@@ -874,7 +876,7 @@ export const App = {
       this.world.canSelect = false;
       let h = '';
       if (pending) h = '送信中…';
-      else if (st.ph === 'turn' && me && me.a) h = `${st.pl[st.tu] ? st.pl[st.tu].n : '?'} の番を待っています`;
+      else if (st.ph === 'turn' && me && me.a) h = '';
       else if (st.ph === 'turn' && (!me || !me.a)) h = me ? '観戦中：全員の手札・ダイスが見えます（ドラッグで見回せます）' : '観戦中：ドラッグで見回せます';
       hint.textContent = h; hint.classList.toggle('hidden', !h || st.ph === 'over');
       return;
@@ -938,7 +940,7 @@ export const App = {
     $('#lobbyIdBox').classList.toggle('hidden', this.role === 'offline');
     $('#lobbyId').textContent = this.lobbyId;
     $$('#lMode button').forEach(b => { b.classList.toggle('on', b.dataset.m === st.md); b.disabled = !host; });
-    const cols = ['#9aa0aa', '#c23a44', '#8a9a5a', '#7a5aaa'];
+    const suits = ['♠', '♥', '♣', '♦'];
     const ul = $('#seatList'); ul.innerHTML = '';
     let n = 0;
     for (let i = 0; i < 4; i++) {
@@ -946,7 +948,7 @@ export const App = {
       const li = document.createElement('li');
       if (p) {
         n++;
-        li.innerHTML = `<span class="dot" style="background:${cols[p.c % 4]}"></span><span class="nm"></span>${p.b ? '<span class="tag">CPU</span>' : ''}${p.id === (this.role === 'guest' ? this.hostPeer : this.myId) && this.role !== 'offline' ? '<span class="tag">ホスト</span>' : ''}${i === this.mySeat ? '<span class="tag">あなた</span>' : ''}`;
+        li.innerHTML = `<span class="seatSuit suit${p.c%4}" aria-hidden="true">${suits[p.c%4]}</span><span class="nm"></span>${p.b ? '<span class="tag">CPU</span>' : ''}${p.id === (this.role === 'guest' ? this.hostPeer : this.myId) && this.role !== 'offline' ? '<span class="tag">ホスト</span>' : ''}${i === this.mySeat ? '<span class="tag">あなた</span>' : ''}`;
         li.querySelector('.nm').textContent = p.n;
       } else { li.className = 'empty'; li.innerHTML = '<span class="dot" style="background:#333"></span><span class="nm">空席</span>'; }
       ul.appendChild(li);

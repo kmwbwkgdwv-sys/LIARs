@@ -1,4 +1,4 @@
-// プロシージャル（コードで生成する）テクスチャ。外部画像を使わずに高解像度の質感を作る。
+// プロシージャル（コードで生成する）テクスチャ。布、木目、肌を生成し、カードにはイラストを合成する。
 import * as THREE from 'three';
 import { clamp, smooth, gauss } from './util.js';
 import { faceMasks, HEADS } from './face.js';
@@ -25,11 +25,11 @@ function facePixels(W, H, fn) {
     }
   }
 }
-function hex(c) { const v = new THREE.Color(c); return [v.r * 255, v.g * 255, v.b * 255]; }
+function hex(c) { const v = new THREE.Color(c).convertLinearToSRGB(); return [v.r * 255, v.g * 255, v.b * 255]; }
 
 export const Tex = {
   cache: {},
-  hi: !(typeof window !== 'undefined' && window.__lowgfx),
+  hi: !(typeof window !== 'undefined' && (window.__lowgfx || Math.min(innerWidth, innerHeight)<600 || /iPhone|Android|iPad/.test(navigator.userAgent))),
   canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; },
   tex(c, repeat, srgb = true) {
     const t = new THREE.CanvasTexture(c);
@@ -105,8 +105,8 @@ export const Tex = {
   },
   felt() {
     if (this.cache.felt) return this.cache.felt;
-    const w = this.hi ? 1024 : 256, c = this.canvas(w, w), g = c.getContext('2d'), r = this.rnd(3);
-    g.fillStyle = '#17402a'; g.fillRect(0, 0, w, w);
+    const w = this.hi ? 1024 : 768, c = this.canvas(w, w), g = c.getContext('2d'), r = this.rnd(3);
+    g.fillStyle = '#0b4236'; g.fillRect(0, 0, w, w);
     const id = g.getImageData(0, 0, w, w), d = id.data;
     for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4, n = fbm(x / 90, y / 90, 3, 3) - 0.5, f = (hash(x, y, 9) - 0.5) * 0.18;
@@ -124,6 +124,39 @@ export const Tex = {
     const vg = g.createRadialGradient(w / 2, w / 2, w * 0.25, w / 2, w / 2, w * 0.72);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
     g.fillStyle = vg; g.fillRect(0, 0, w, w);
+    // Worn foil, ornamental corner fans and compass rose on the baize
+    g.save(); g.scale(w/1024,w/1024); g.translate(512,512);
+    g.strokeStyle = '#b59353'; g.fillStyle='#bd9d5a'; g.globalAlpha=.68;
+    for (const [d,l] of [[487,3],[477,1.5],[462,1]]) {
+      g.lineWidth=l; this.roundRect(g,-d,-d,2*d,2*d,36); g.stroke();
+    }
+    const diamond=(x,y,a,b)=>{
+      g.beginPath(); g.moveTo(x-a,y);g.lineTo(x,y-b);g.lineTo(x+a,y);g.lineTo(x,y+b);g.closePath();g.fill();
+    };
+    for(let i=0;i<4;i++){
+      g.save(); g.translate(-475,-475);
+      for (let j=0;j<=10;j++){
+        const a=j*Math.PI/20;
+        g.save();g.rotate(a);diamond(74,0, j%2?35:52,3);g.restore();
+      }
+      g.lineWidth=2;
+      for (const rad of [29,85,93]){
+        g.beginPath();g.arc(0,0,rad,0,Math.PI/2);g.stroke();
+      }
+      g.restore();diamond(0,-470,38,7);diamond(51,-470,6,6);diamond(-51,-470,6,6);
+      g.rotate(Math.PI/2);
+    }
+    g.globalAlpha=.46;
+    for (const rad of [125,134,158,164]) {
+      g.lineWidth=rad===158?3:1.8; g.beginPath();g.arc(0,0,rad,0,Math.PI*2);g.stroke();
+    }
+    for(let i=0;i<64;i++){
+      g.rotate(Math.PI/32);diamond(0,146,i%4?1.6:5,i%4?4:9);
+      if(i%2===0)diamond(0,80,3,i%4?29:41);
+    }
+    g.beginPath();g.moveTo(-63,0);g.quadraticCurveTo(0,-57,63,0);g.quadraticCurveTo(0,57,-63,0);g.stroke();
+    diamond(0,0,13,23);
+    g.restore();
     const hc = this.canvas(256, 256), hg = hc.getContext('2d'), hd = hg.createImageData(256, 256);
     for (let i = 0; i < 256 * 256; i++) { const v = 100 + hash(i, 7, 2) * 80; hd.data[i * 4] = hd.data[i * 4 + 1] = hd.data[i * 4 + 2] = v; hd.data[i * 4 + 3] = 255; }
     hg.putImageData(hd, 0, 0);
@@ -213,17 +246,29 @@ export const Tex = {
     for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(90,60,20,${r() * 0.06})`; g.fillRect(r() * 256, r() * 368, 1.5, 1.5); }
     const vg = g.createRadialGradient(128, 184, 60, 128, 184, 220); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(90,60,20,0.25)');
     g.fillStyle = vg; g.fillRect(0, 0, 256, 368); g.restore();
-    const col = type === 'J' ? '#4a1a6a' : (type === 'Q' ? '#8e1b22' : '#1d1a14');
-    g.strokeStyle = col; g.lineWidth = 3; this.roundRect(g, 16, 16, 224, 336, 12); g.stroke();
-    g.lineWidth = 1; this.roundRect(g, 22, 22, 212, 324, 9); g.stroke();
-    const label = type === 'J' ? 'J' : type;
-    g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'bold 46px Georgia, "Times New Roman", serif';
-    g.fillText(label, 44, 52);
-    g.save(); g.translate(212, 316); g.rotate(Math.PI); g.fillText(label, 0, 0); g.restore();
-    g.save(); g.translate(128, 150); this.glyph(g, type, 1.25); g.restore();
-    g.font = type === 'J' ? 'bold 40px Georgia, serif' : 'bold 92px Georgia, "Times New Roman", serif';
-    g.fillText(type === 'J' ? 'JOKER' : label, 128, 260);
+    const col = type === 'J' || type === 'Q' ? '#940e21' : '#10171a';
+    g.strokeStyle='#99612d'; g.lineWidth=2; this.roundRect(g,10,10,236,348,15);g.stroke();
+    g.strokeStyle='#bc924e'; g.lineWidth=1; this.roundRect(g,15,15,226,338,11);g.stroke();
+    const art = document.getElementById('courtArt'), index='AKQJ'.indexOf(type);
+    if(art?.naturalWidth && index>=0){
+      const sw=art.naturalWidth/2, sh=art.naturalHeight/2;
+      g.save();g.globalCompositeOperation='multiply';
+      g.drawImage(art,(index%2)*sw,Math.floor(index/2)*sh,sw,sh,36,46,184,276);
+      g.restore();
+    } else {
+      g.save(); g.translate(128,184); this.glyph(g,type,1.35); g.restore();
+    }
+    for(let side=0;side<2;side++){
+      g.save(); if(side){g.translate(256,368);g.rotate(Math.PI);}
+      g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';
+      g.font='bold 60px Georgia,"Times New Roman",serif';
+      g.fillText(type,43,52);
+      g.font='bold 25px Georgia,serif';
+      g.fillText(({A:'♠',K:'♣',Q:'♥',J:'♦'})[type],43,94);
+      g.font='bold 17px Georgia,serif';
+      g.fillText(({A:'A C E',K:'K I N G',Q:'Q U E E N',J:'J O K E R'})[type],132,34);
+      g.restore();
+    }
     return (this.cache[key] = c);
   },
   die(n) {
@@ -288,7 +333,12 @@ export const Tex = {
           const M = faceMasks(x, y, z, P);
           const red = 0.3 * M.cheeks + 0.38 * M.noseTip + 0.25 * M.ears;
           r += red * 26; gg -= red * 8; b -= red * 4;
-          k -= 0.10 * M.socket;
+          k -= .26*M.socket + .12*M.front*gauss(Math.abs(x)-.41,.26)*gauss(y+.018,.09);
+          k -= .09*M.front*gauss(Math.abs(x)-.56,.16)*gauss(y+.35,.18);
+          k -= .34*M.front*gauss(Math.abs(x)-.092*P.noseW,.042)*gauss(y+.328,.035);
+          k -= .4*M.front*gauss(x,.26)*gauss(y+.553,.021);
+          if (ci===1 && M.cheeks>.18 && hash(px,py,27)>.92) k-=.32*M.cheeks;
+          if (ci===2 && x>.12 && y>-.32 && y<.45) k-=M.front*gauss(x-.59-y*.25,.023)*.35;
           if (M.lips > 0.02) { const t = clamp(M.lips * 1.3, 0, 1) * C.lipAmt; r = lerp3(r, lip[0], t); gg = lerp3(gg, lip[1], t); b = lerp3(b, lip[2], t); height += M.lips * 0.1; }
           if (C.stubble > 0) {
             const sm = clamp(M.jawBeard + M.mustache, 0, 1) * C.stubble;
@@ -348,7 +398,7 @@ export const Tex = {
     g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.8;
     for (let i = 0; i < 70; i++) { const a = r() * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a) * 10, Math.sin(a) * 10); g.lineTo(Math.cos(a + 0.1) * ir * 0.95, Math.sin(a + 0.1) * ir * 0.95); g.stroke(); }
     g.fillStyle = '#050403'; g.beginPath(); g.arc(0, 0, 13, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.0)';
+    g.fillStyle = '#fff8e4'; g.beginPath();g.arc(-11,-9,5,0,Math.PI*2);g.fill();
     g.restore();
     return (this.cache[key] = c);
   },
@@ -404,7 +454,7 @@ export const Tex = {
     if (this.cache['hs' + key]) return this.cache['hs' + key];
     const W = 512, c = this.canvas(W, W), g = c.getContext('2d'), r = this.rnd(key.length * 13 + 5);
     const cc = new THREE.Color(col);
-    g.fillStyle = '#' + cc.getHexString(); g.fillRect(0, 0, W, W);
+    g.fillStyle = '#' + cc.getHexString(); cc.convertLinearToSRGB(); g.fillRect(0, 0, W, W);
     for (let i = 0; i < 2600; i++) {
       const x = r() * W, l = 60 + r() * 200, y = r() * W;
       const k = 0.6 + r() * 0.8;
@@ -428,7 +478,7 @@ export const Tex = {
       if (kind === 'suit') {
         const tw = ((x + y) % 6 < 3) ? 0.06 : -0.06;
         k = 1 + tw + n * 0.08; h = 0.5 + tw * 3;
-        if (key && x % 48 < 2) mix = 0.35;
+        if (key && x % (W/8) < W/160) mix = 0.55;
       } else if (kind === 'plaid') {
         const bx = Math.floor(x / 32) % 4, by = Math.floor(y / 32) % 4;
         const band = (bx === 1 ? 0.5 : 0) + (by === 1 ? 0.5 : 0);
@@ -438,7 +488,7 @@ export const Tex = {
       } else if (kind === 'velvet') {
         k = 1 + n * 0.25 + (hash(x, y, 2) - 0.5) * 0.06; h = 0.5 + (hash(x, y, 2) - 0.5) * 0.2;
       } else if (kind === 'knit') {
-        const rib = Math.sin(x * 0.8) * 0.5 + 0.5, row = Math.sin(y * 0.5 + Math.sin(x * 0.8) * 1.2);
+        const rib = Math.sin(x * 96 * Math.PI / W) * 0.5 + 0.5, row = Math.sin(y * 0.5 + Math.sin(x * 0.8) * 1.2);
         k = 0.82 + rib * 0.25 + row * 0.05; h = rib * 0.6 + row * 0.2 + 0.2;
       } else if (kind === 'shirt') {
         const tw = ((x + y) % 2) ? 0.03 : -0.03; k = 1 + tw + n * 0.04; h = 0.5 + tw * 4;

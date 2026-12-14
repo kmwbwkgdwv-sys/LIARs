@@ -1,0 +1,12 @@
+import {build} from 'esbuild';
+import fs from 'node:fs';
+const sources = fs.readdirSync('js').map(name=>fs.readFileSync('js/'+name,'utf8')).join('\n');
+const names = [...new Set([...sources.matchAll(/THREE\.(\w+)/g)].map(m=>m[1]))].sort();
+const addons = `export { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+export { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+export { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+export { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+export { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+export { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+export { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';`;
+await build({stdin:{contents:'export { '+ names.join(', ') +' } from "three";\n'+addons,resolveDir:process.cwd()},bundle:true,format:'esm',minify:true,outfile:'vendor/three.js'});

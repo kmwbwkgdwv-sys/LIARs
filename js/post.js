@@ -1,14 +1,14 @@
 // ポストエフェクト: 環境光の遮蔽（AO）、ブルーム（光のにじみ）、映画風の色調、フィルムグレイン、周辺減光、わずかな色収差
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { EffectComposer } from 'three';
+import { RenderPass } from 'three';
+import { UnrealBloomPass } from 'three';
+import { ShaderPass } from 'three';
+import { OutputPass } from 'three';
+import { GTAOPass } from 'three';
 
 const FilmShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.03 }, vignette: { value: 0.42 }, ca: { value: 0.0018 }, grade: { value: 1.0 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0.016 }, vignette: { value: 0.27 }, ca: { value: 0.0018 }, grade: { value: 1.0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float time, grain, vignette, ca, grade; varying vec2 vUv;
@@ -18,11 +18,11 @@ const FilmShader = {
     vec3 gradeCol(vec3 c){
       c = clamp(c, 0.0, 1.0);
       float l = luma(c);
-      vec3 shadowTint = vec3(0.90, 1.0, 1.10), highTint = vec3(1.07, 1.0, 0.90);
+      vec3 shadowTint = vec3(0.90, 1.0, 1.10), highTint = vec3(1.035, 1.0, 0.96);
       c *= mix(shadowTint, highTint, smoothstep(0.04, 0.65, l));
       c = clamp(c, 0.0, 1.0);
       vec3 s = c * c * (3.0 - 2.0 * c);
-      c = mix(c, s, 0.22);
+      c = mix(c, s, 0.105);
       l = luma(c);
       c = mix(vec3(l), c, 1.07);
       return c;
@@ -63,7 +63,7 @@ export class Post {
     this.ao.updateGtaoMaterial({ radius: 0.16, distanceExponent: 1.4, thickness: 0.6, scale: 1.25, samples: 12, distanceFallOff: 1.0 });
     this.ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
     this.ao.blendIntensity = 0.85;
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.4, 0.45, 3.2);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.21, 0.48, 1.2);
     this.output = new OutputPass();
     this.film = new ShaderPass(FilmShader);
     this.composer.addPass(this.render);

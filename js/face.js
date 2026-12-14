@@ -56,15 +56,17 @@ export function headShape(x, y, z, P, offset = 0) {
   Z += 0.010 * P.chin * gauss(x, 0.28) * gauss(y + 0.86, 0.13) * front;
   Y -= 0.005 * P.chin * gauss(x, 0.3) * gauss(y + 0.92, 0.1) * front;
   X += sg * 0.004 * P.jaw * gauss(ax - 0.62, 0.18) * gauss(y + 0.7, 0.14) * smooth(-0.3, 0.3, z);
+  X *= 1 + lower * (.13 + .13*P.jaw);
+  Z += front * lower * (.014+.008*P.jaw);
   // 目のくぼみ
-  Z -= 0.011 * front * gauss(ax - 0.40, 0.17) * gauss(y - 0.11, 0.12);
+  Z -= 0.008 * front * gauss(ax - 0.40, 0.195) * gauss(y - 0.11, 0.12);
   // 眉骨
   Z += 0.006 * P.brow * front * gauss(y - 0.31, 0.08) * gauss(x, 0.6);
   // 鼻
   const nW = 0.065 * P.noseW + 0.085 * smooth(0.12, -0.28, y) * P.noseW;
   const noseM = gauss(x, nW) * smooth(0.24, 0.05, y) * smooth(-0.40, -0.25, y);
-  Z += 0.030 * P.nose * front * noseM * (0.3 + 0.7 * smooth(0.14, -0.24, y));
-  Z += 0.006 * front * gauss(x, 0.09 * P.noseW) * gauss(y + 0.265, 0.06);
+  Z += 0.021 * P.nose * front * noseM * (0.3 + 0.7 * smooth(0.14, -0.24, y));
+  Z += 0.0035 * front * gauss(x, 0.09 * P.noseW) * gauss(y + 0.265, 0.06);
   Z += 0.007 * front * gauss(ax - 0.12 * P.noseW, 0.06) * gauss(y + 0.305, 0.05);
   Z -= 0.004 * front * gauss(ax - 0.07, 0.03) * gauss(y + 0.335, 0.025); // 鼻の穴
   // 頬骨
@@ -72,8 +74,8 @@ export function headShape(x, y, z, P, offset = 0) {
   X += sg * 0.003 * P.cheek * gauss(ax - 0.75, 0.2) * gauss(y + 0.05, 0.2);
   // 唇
   const lipsX = gauss(x, 0.22 + 0.03 * P.lips);
-  Z += front * lipsX * (0.0055 * P.lips * gauss(y + 0.50, 0.04) + 0.006 * P.lips * gauss(y + 0.605, 0.045));
-  Z -= 0.0032 * front * gauss(x, 0.24) * gauss(y + 0.553, 0.016);
+  Z += front * lipsX * (0.0036 * P.lips * gauss(y + 0.50, 0.04) + 0.0032 * P.lips * gauss(y + 0.605, 0.045));
+  Z -= 0.0018 * front * gauss(x, 0.24) * gauss(y + 0.553, 0.016);
   Z += 0.003 * front * gauss(x, 0.2) * gauss(y + 0.42, 0.06);
   Z -= 0.0015 * front * gauss(x, 0.04) * gauss(y + 0.43, 0.04); // 人中
   // 口角・ほうれい線

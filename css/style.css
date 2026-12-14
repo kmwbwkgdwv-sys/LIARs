@@ -309,3 +309,189 @@ ul.ctrl li { margin: 4px 0; }
 #pilePanel .lpH b { color: var(--gold2); font-size: 13px; }
 #pilePanel .lpC { display: flex; gap: 3px; justify-content: center; margin-top: 3px; }
 .mini-card.back { width: 22px; height: 31px; border-radius: 4px; border: 2px solid #efe6d2; background: repeating-linear-gradient(45deg, #7a1820 0 3px, #5a0f16 3px 6px); box-shadow: 0 2px 4px rgba(0,0,0,.6); }
+
+/* Midnight club */
+:root {
+  --ink:#070d0e; --panel:rgba(9,17,18,.93); --line:#b48d525c;
+  --txt:#fbefda; --mut:#cbbda4; --gold:#d5a760; --gold2:#ffe4ac;
+  --display: "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
+}
+#app { background: #060b0b url(../assets/nocturne.webp) 60% 38%/cover no-repeat }
+#app:has(#title:not(.hidden),#createScr:not(.hidden),#joinScr:not(.hidden)) #c { visibility:hidden }
+.btn, .btn.small, .btn.ghost, .iconBtn, .chip, .plabel, #bidpanel, #mydice, .field input, .seg, .seats li, .lobbyid, #hint, #menu {
+  border-radius:5px;
+}
+.btn { background:linear-gradient(#25443d,#122827); border-color:#b4905f; color:#ffedcb;box-shadow:inset 0 1px #ffffff0d,0 3px 10px #0004 }
+.btn.ghost {background:#101a1bf2;border-color:#c69e654f}
+.btn.liar {background:linear-gradient(#9b3036,#5b111d);border-color:#cc7960}
+.btn:focus-visible, .iconBtn:focus-visible, .seg button:focus-visible { outline:2px solid #fff3be; outline-offset:2px }
+@media(hover:hover){.btn:enabled:hover,.iconBtn:hover {filter:brightness(1.27);border-color:var(--gold2)}}
+.card,.panel,#quick { background:linear-gradient(148deg,#162628f7,#090f10fa 75%);border-radius:9px;border:1px solid #ba9159ab;box-shadow:0 20px 80px #000a,inset 0 0 0 4px #0a1013,inset 0 0 0 5px #ae874330 }
+.seg button.on {background:#2c5047;color:#ffefc8}
+.field input,.lobbyid{background:#050a0bbf}
+.panel h2, .card h2, #bigtext,#quick h3,.btn.liar {font-family:var(--display)}
+.plabel {background:linear-gradient(100deg,#060909d9,#111b1be8);border-color:#ddbb794d;border-bottom:2px solid #b38952}
+.plabel.turn,#turninfo.me {background:linear-gradient(120deg,#54331b,#201b12);box-shadow:0 0 18px #f7b74c38}
+#timer i{background:linear-gradient(90deg,#a36a32,#ffdb85)}
+#tableinfo,#turninfo,#mystat,.iconBtn {background:#071011e0}
+#title {
+  background: linear-gradient(90deg,#050909ed 0%,#060a0aaf 25%,#060a0a20 49%,transparent 72%),linear-gradient(0deg,#06090975,transparent 20%);
+  justify-content:flex-start; padding-left:max(calc(16px + var(--sal)),6.8vw); align-items:safe center;
+}
+#title .card { width:clamp(310px,30vw,405px); overflow:visible; padding:0;max-height:none;
+  border:none;background:none;box-shadow:none;backdrop-filter:none; margin-block:auto }
+#title .logo { margin:0 auto clamp(25px,4vh,50px); text-shadow:0 3px 15px black }
+.sigil {color:#e7ba71;display:flex;gap:13px;align-items:center;justify-content:center;margin-bottom:14px}
+.sigil:before,.sigil:after,.logo p:before,.logo p:after {
+  content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#c89b55)
+}
+.sigil:after,.logo p:after { transform:scaleX(-1) }
+.sigil svg{width:64px}
+#title h1 {font:700 clamp(81px,8.15vw,121px)/.78 Georgia,"Times New Roman",serif;letter-spacing:-.045em;
+  color:#ffedc5; text-shadow:0 2px #966330,0 5px 20px #0009}
+#title h1 span { color:#e8bb70; display:block; margin-top:.09em }
+#title .logo p {display:flex;gap:11px;align-items:center;font:700 14px var(--display);letter-spacing:.38em;color:#ffdfab;margin-top:20px}
+#title label {letter-spacing:.13em;color:#e0d1b4;margin:0 0 2px 2px;text-shadow:0 1px 4px #000}
+#title .field input { padding:12px 16px; background:#081011cf; border:1px solid #bb966563; color:#fff7e6 }
+#title .field input:focus{border-color:var(--gold2)}
+#title .stack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#title .btn{font-size:14px;letter-spacing:.08em;padding:13px 5px;font-weight:700; min-width:0 }
+#goCreate,#goJoin{grid-column:span 2;position:relative}
+#title #goCreate,#startBtn,#doCreate,#doJoin,#playBtn:enabled,#bidBtn:enabled {
+  background:linear-gradient(105deg,#c69251,#f3d69b 53%,#d1a062);color:#21170e;border-color:#ffe3a9;box-shadow:inset 0 0 0 2px #dfbc7d,inset 0 0 0 3px #734a266b,0 3px 10px #0005
+}
+#title #goCreate,#title #goJoin {font-size:16px;letter-spacing:.17em}
+#title #goJoin{background:linear-gradient(120deg,#172f2ef5,#0b1d1ef5);color:#ffe7bc}
+#goCreate:after,#goJoin:after {content:"";position:absolute;right:20px;top:42%;width:7px;height:7px;border-right:1.5px solid;border-top:1.5px solid;transform:rotate(45deg)}
+#title #netstat { color:#d0c2a9; margin-top:19px; font-size:11px;line-height:1.6;letter-spacing:.065em;text-shadow:0 1px 4px #000 }
+#netstat.ok:before {content:""; display:inline-block; margin:0 7px 2px 0;width:6px;height:6px;border-radius:50%;background:#92daba;box-shadow:0 0 8px #77d6bb9c}
+@media (min-width:950px) {
+  #lobbyScr {left:6vw;transform:translateY(-50%);padding:24px;width:380px}
+  #lobbyScr .stack,#lobbyScr .row2 {gap:9px}
+  #lobbyScr h2 {font-size:25px;margin-bottom:16px}
+}
+@media (max-height:670px) and (orientation: landscape) {
+  #title .logo { margin-bottom:14px }
+  #title .sigil { margin-bottom:8px }
+  #title .sigil svg { width:46px }
+  #title h1 {font-size:68px}
+  #title .logo p{margin-top:10px;font-size:12px}
+  #title .stack {gap:7px;margin-top:9px}
+  #title #netstat {margin-top:10px}
+  #title .btn,#title .field input {padding-block:9px}
+}
+@media (max-height:490px) and (orientation:landscape) {
+  #title {padding-block:8px}
+  #title h1 {font-size:40px;white-space:nowrap}
+  #title h1 span {display:inline}
+  #title .sigil {display:none}
+  #title .field{gap:2px;margin:6px 0}
+  #title .logo{margin-bottom:6px}
+  #title .btn,#title .field input {padding-block:7px}
+  #title #goCreate,#title #goJoin {font-size:14px}
+  #title #netstat {margin-top:6px}
+}
+@media (orientation:portrait) {
+  #app {background-position:78% top;background-size:auto max(56%,55vw)}
+  #title {padding:calc(12px + var(--sat)) max(22px,var(--sar)) calc(22px + var(--sab)) max(22px,var(--sal));justify-content:center;
+    background:linear-gradient(0deg,#060b0b 0%,#060b0b 45%,#060b0bb8 54%,transparent 72%)}
+  #title .card{width:min(100%,395px);margin:auto 0 0}
+  #title h1 {font-size:clamp(41px,11.8vw,58px);white-space:nowrap}
+  #title h1 span{display:inline}
+  #title .logo{margin-bottom:clamp(15px,3vh,30px)}
+  #title .logo p{font-size:13px;margin-top:14px}
+  #title .sigil {margin-bottom:12px}
+  #title .sigil svg{width:52px}
+  #title .stack{gap:9px;margin-top:12px}
+  #title #netstat{margin-top:14px}
+  #title .btn {padding-block:12px}
+}
+@media (orientation:portrait) and (max-height:740px) {
+  #title .sigil {display:none}
+  #title .btn,#title .field input{padding-block:9px}
+  #title .logo{margin-bottom:13px}
+  #title .logo p,#title #netstat {margin-top:9px}
+  #title {padding-bottom:calc(10px + var(--sab))}
+}
+.seatSuit {display:grid;place-items:center;flex:none;width:24px;height:30px;color:#122128;background:#f9e5bc;box-shadow:inset 0 0 0 2px #f9e5bc,inset 0 0 0 3px #a98955;border-radius:3px;font:18px Georgia,serif}
+.seatSuit.suit1,.seatSuit.suit3 {color:#9c1929}
+#lMode button span,#cMode button span {display:block;font-size:11px;opacity:.76;letter-spacing:.12em;font-weight:400}
+#lMode button,#cMode button {padding:6px;line-height:1.45}
+#lobbyNote:empty{display:none}
+#lobbyScr .seats li {padding:5px 9px}
+#pilePanel:not(.cheat) {left:calc(var(--sal) + 10px);top:auto;bottom:calc(60px + var(--sab));border-radius:5px;background:#071011de;max-width:24vw}
+#pilePanel .lpH{overflow:hidden;text-overflow:ellipsis}
+#feed {top:calc(var(--sat) + 54px);width:min(50vw,380px)}
+#feed div {background:#060d0ee8;color:var(--gold2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:3px}
+#turnHint,#bidBanner {border-radius:5px;background:#081111eb}
+#turntext, .plabel .pn {white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+#turninfo{min-width:0}
+#hud.withBid #feed {display:none}
+@media (orientation:landscape) {
+ #bidBanner {left:calc(var(--sal) + 10px);top:calc(var(--sat) + 70px);transform:none;min-width:172px;max-width:32vw}
+ #bidBanner .bb-main {font-size:16px}
+ #bidBanner .bb-main b{font-size:23px}
+ #bidBanner .bb-main .die{font-size:25px}
+ #bidBanner .bb-sub {font-size:11px}
+ #bidBanner .bb-mine{font-size:11px}
+}
+@media (orientation:portrait) {
+ #topbar {gap:5px}
+ #tableinfo b {font-size:15px}
+ #tableinfo .sub{font-size:10px}
+ #turninfo,#tableinfo {padding:6px}
+ #feed {top:calc(67px + var(--sat));width:90vw}
+ #hint {bottom:calc(var(--dock-h, 0px) + 62px)}
+ #mystat {padding:7px 6px}
+ #mystat .big{font-size:12px}
+ #pilePanel:not(.cheat){bottom:auto;top:calc(var(--sat) + 102px);left:50%;transform:translateX(-50%)!important;max-width:76vw}
+ #pilePanel:not(.cheat) .lpC{display:none}
+ #turnHint{font-size:11px;max-width:78vw}
+ #cardActs .btn {padding:10px 12px;min-width:98px;font-size:15px}
+ #bidBanner {top:calc(70px + var(--sat))}
+}
+@media (max-height:460px) {
+ .plabel {font-size:10px;padding:2px 5px}
+ .plabel .ps{font-size:10px}
+ #turnHint{max-width:30vw;font-size:10px}
+ #feed{top:calc(48px + var(--sat))}
+ #bidBanner {min-width:145px;padding:4px 7px;top:calc(66px + var(--sat))}
+ #bidBanner .bb-main.none{font-size:12px}
+ #bidBanner .bb-mine {font-size:10px}
+ #pilePanel:not(.cheat) .lpC{display:none}
+}
+@media(orientation:landscape){
+  #bidBanner {top:auto; bottom:calc(74px + var(--sab));}
+  #bidBanner:has(.bb-rows){max-width:45vw}
+}
+@media(max-height:460px) and (orientation:landscape) {
+ #bidBanner {bottom:calc(66px + var(--sab))}
+ #actions.dice #turnHint{display:none}
+ #diceActs #bidpanel {max-width:404px}
+ #actions.dice {max-width:49vw}
+ #mydice .die{font-size:24px}
+}
+@media(max-width:370px) and (orientation:portrait) {
+ #cardActs .btn {padding:9px 6px;min-width:87px;font-size:14px}
+ #mystat .big{font-size:11px}
+ #tableinfo b {font-size:13px}
+ #turninfo{font-size:11px}
+ .iconBtn {width:33px;height:36px}
+}
+@media(max-height:460px) and (orientation:landscape) {
+  #topbar .chip {padding:4px 8px}
+  #tableinfo b{font-size:15px}
+  #tableinfo .sub{font-size:10px}
+  #diceActs #bidpanel {gap:4px;max-width:380px;padding:6px}
+  #diceActs .stepper .val{min-width:42px;font-size:16px}
+  #diceActs .faces button .die{font-size:25px}
+  #diceActs .faces {gap:3px}
+  #bidpanel #bidRule{font-size:10px}
+  #mystat .big{font-size:12px}
+}
+@media(max-width:350px) and (orientation:portrait){
+  #title h1 {font-size:36px}
+  #title .stack{gap:6px}
+  #title .btn {font-size:13px}
+  #title #goCreate,#title #goJoin{font-size:14px}
+}

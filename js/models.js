@@ -1,6 +1,6 @@
 // 小道具と酒場の内装（プリミティブ形状＋プロシージャルテクスチャ）
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry } from 'three';
 import { Tex } from './textures.js';
 
 export const CARD_W = 0.078, CARD_H = 0.112;
@@ -39,9 +39,51 @@ export const Models = {
     const W = 9, D = 9, H = 3.3;
     const floor = this.mesh(new THREE.PlaneGeometry(W, D), this.phys(this.pbr(Tex.wood('floor', '#3a2415', '#150a04', 8, 1024, 1024, 5), { roughness: 0.58, normalScale: new THREE.Vector2(0.8, 0.8) }, [3, 3]), { clearcoat: 0.28, clearcoatRoughness: 0.42 }), false, true);
     floor.rotation.x = -Math.PI / 2; g.add(floor);
-    const wallMat = this.pbr(Tex.wall(), { roughness: 0.88 }, [4, 1]);
-    const mkWall = (w, x, z, ry) => { const m = this.mesh(new THREE.PlaneGeometry(w, H), wallMat, false, true); m.position.set(x, H / 2, z); m.rotation.y = ry; g.add(m); };
-    mkWall(W, 0, -D / 2, 0); mkWall(W, 0, D / 2, Math.PI); mkWall(D, -W / 2, 0, Math.PI / 2); mkWall(D, W / 2, 0, -Math.PI / 2);
+    const art=document.getElementById('clubArt');
+    const panels = new Map();
+    const rainTime=g.userData.rainTime={value:0};
+    g.userData.rain=[];
+    // Local-space, animated runs of water. Keep droplets inside the glass.
+    const rainMaterial=new THREE.ShaderMaterial({
+      uniforms:{clock:rainTime},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      vertexShader:`varying vec2 p;
+        void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 p; uniform float clock;
+        float hash(float x){return fract(sin(x*14.193)*147.719);}
+        void main(){
+          float pane=fract(p.x*3.);
+          float mask=smoothstep(.13,.29,min(pane,1.-pane))*smoothstep(.32,.35,p.y);
+          float x=280.*p.x;
+          float id=floor(x), seed=hash(id);
+          float y=fract(p.y*1.85+seed*8.+clock*(.06+.17*hash(id+53.)));
+          float dx=abs(fract(x)-.5+.09*sin(p.y*49.+id));
+          float k=(1.-smoothstep(0.,.23,dx))*(1.-smoothstep(0.,.12,y)) * step(.57,seed);
+          gl_FragColor=vec4(.44,.71,1.,mask*k*.092);
+        }`
+    });
+    const wall=(row,angle,light)=>{
+      if(!panels.has(row)){
+        const c=Tex.canvas(1254,412),ctx=c.getContext('2d');
+        if(art?.naturalWidth) {
+          ctx.drawImage(art,0,[1,418,837][row],1254,412,0,0,c.width,c.height);
+        } else ctx.drawImage(Tex.wall().map,0,0,c.width,c.height);
+        // Keep the silhouettes of the foreground players in focus.
+        const soft=Tex.canvas(1254,412), sc=soft.getContext('2d');
+        sc.filter='blur(1.45px)';sc.drawImage(c,0,0);
+        const gradient=sc.createLinearGradient(0,0,0,412);
+        gradient.addColorStop(0,'rgba(3,7,12,.36)');gradient.addColorStop(.43,'rgba(4,9,13,.06)');gradient.addColorStop(.94,'rgba(4,6,10,.72)');
+        sc.fillStyle=gradient;sc.fillRect(0,0,1254,412);
+        panels.set(row,Tex.tex(soft));
+      }
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(W,H), new THREE.MeshBasicMaterial({map:panels.get(row),color:new THREE.Color().setScalar(light)}));
+      m.position.set(-Math.sin(angle)*4.5,H/2,-Math.cos(angle)*4.5);m.rotation.y=angle;g.add(m);
+      if(row===0) {
+        const rain=new THREE.Mesh(m.geometry,rainMaterial);
+        rain.position.z=.012;rain.userData.noAO=true;
+        m.add(rain);g.userData.rain.push(rain);
+      }
+    };
+    wall(2,0,.28); wall(0,Math.PI/2,.65); wall(1,Math.PI,.44);wall(0,-Math.PI/2,.52);
     const ceil = this.mesh(new THREE.PlaneGeometry(W, D), this.m(0x140c08, { roughness: 1 }), false, false);
     ceil.rotation.x = Math.PI / 2; ceil.position.y = H; g.add(ceil);
     // ceiling beams
@@ -52,29 +94,30 @@ export const Models = {
     const counterMat = this.pbr(Tex.wood('bar', '#4a2a17', '#1a0c05', 2, 1024, 512, 9), { roughness: 0.45 }, [3, 1]);
     const counter = this.mesh(new THREE.BoxGeometry(5.5, 1.1, 0.7), counterMat); counter.position.set(-0.6, 0.55, -3.6); g.add(counter);
     const top = this.mesh(new RoundedBoxGeometry(5.7, 0.06, 0.85, 2, 0.02), this.m(0x2a160b, { roughness: 0.22, envMapIntensity: 0.9 })); top.position.set(-0.6, 1.13, -3.6); g.add(top);
-    // shelves with bottles behind
-    const shelfMat = this.m(0x2a170c, { roughness: 0.8 });
-    const glassCols = [0x3b6b2a, 0x7a3a12, 0x2a3f6b, 0x8a6a22, 0x5a1a2a, 0x2f4f3f];
-    const bottleGeo = new THREE.CylinderGeometry(0.045, 0.05, 0.26, 20);
-    const neckGeo = new THREE.CylinderGeometry(0.015, 0.03, 0.1, 14);
-    for (let s = 0; s < 3; s++) {
-      const sh = this.mesh(new THREE.BoxGeometry(4.6, 0.04, 0.3), shelfMat, false, true); sh.position.set(-0.6, 1.5 + s * 0.48, -4.33); g.add(sh);
-      for (let b = 0; b < 15; b++) {
-        if (Math.random() < 0.15) continue;
-        const col = glassCols[(b + s * 3) % glassCols.length];
-        const mat = new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.08, metalness: 0.0, transparent: true, opacity: 0.82, emissive: col, emissiveIntensity: 0.1, clearcoat: 1, envMapIntensity: 1.2 });
-        const bt = new THREE.Group();
-        const body = this.mesh(bottleGeo, mat, false, false); body.position.y = 0.13;
-        const neck = this.mesh(neckGeo, mat, false, false); neck.position.y = 0.31;
-        bt.add(body, neck);
-        if (Math.random() < 0.6) {
-          const lab = new THREE.Mesh(new THREE.CylinderGeometry(0.051, 0.051, 0.09, 20, 1, true), new THREE.MeshStandardMaterial({ map: Tex.tex(Tex.bottleLabel(b + s)), roughness: 0.9, envMapIntensity: 0.3 }));
-          lab.position.y = 0.12; bt.add(lab);
-        }
-        bt.position.set(-2.7 + b * 0.3 + (Math.random() - 0.5) * 0.06, 1.52 + s * 0.48, -4.33 + (Math.random() - 0.5) * 0.08);
-        const sc = 0.8 + Math.random() * 0.45; bt.scale.set(1, sc, 1);
-        g.add(bt);
+    const brass=this.m(0xcd8a43,{metalness:.74,roughness:.3,emissive:0x371607});
+    const rail=this.mesh(new THREE.CylinderGeometry(.022,.022,5.68,14),brass,false,false);
+    rail.position.set(-.6,1.103,-3.16);rail.rotation.z=Math.PI/2;g.add(rail);
+    const halo=Tex.canvas(128,128),ctx=halo.getContext('2d');
+    const glow=ctx.createRadialGradient(64,64,0,64,64,64);
+    glow.addColorStop(0,'rgba(255,206,115,.83)'); glow.addColorStop(.21,'rgba(255,155,50,.32)');
+    glow.addColorStop(.58,'rgba(239,101,27,.09)');glow.addColorStop(1,'rgba(238,70,20,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,128,128);
+    const radiance=new THREE.SpriteMaterial({map:Tex.tex(halo),depthWrite:false,blending:THREE.AdditiveBlending});
+    for(let i=0;i<6;i++){
+      const lamp=new THREE.Group();
+      const shade=this.mesh(new THREE.CylinderGeometry(.06,.115,.13,18),new THREE.MeshStandardMaterial({color:0xffba63,emissive:0xff8134,emissiveIntensity:1.9}),false,false);
+      shade.position.y=.27;lamp.add(shade);
+      const light=new THREE.Sprite(radiance);light.position.y=.27;light.scale.setScalar(1.25);lamp.add(light);
+      const stem=this.mesh(new THREE.CylinderGeometry(.012,.022,.235,12),brass,false,false);stem.position.y=.117;lamp.add(stem);
+      const base=this.mesh(new THREE.CylinderGeometry(.05,.068,.019,16),brass,false,false);base.position.y=.01;lamp.add(base);
+      if(i<3) lamp.position.set(-2.94+i*2.35,1.16,-3.37);
+      else {
+        const x=i===3?-3.15:i===4?3.15:1.45,z=i===5?3.43:1.04;
+        const t=this.mesh(new THREE.CylinderGeometry(.52,.49,.072,32),counterMat,false,false);t.position.set(x,.77,z);g.add(t);
+        const post=this.mesh(new THREE.CylinderGeometry(.05,.10,.75,16),brass,false,false);post.position.set(x,.377,z);g.add(post);
+        lamp.position.set(x,.81,z);
       }
+      g.add(lamp);
     }
     // stools at bar
     for (let i = 0; i < 4; i++) { const st = this.stool(); st.position.set(-2.4 + i * 1.2, 0, -2.9); g.add(st); }
@@ -88,23 +131,11 @@ export const Models = {
       br.position.set(x, 0, z); g.add(br);
       if (i === 0) { const b2 = br.clone(); b2.position.set(3.6, 0.9, 3.1); g.add(b2); }
     });
-    // door on east wall
-    const door = this.mesh(new THREE.BoxGeometry(0.06, 2.2, 1.1), this.m(0x1d110a, { roughness: 0.7 })); door.position.set(4.47, 1.1, -1.5); g.add(door);
-    const knob = this.mesh(new THREE.SphereGeometry(0.035, 8, 8), this.m(0x8a6a2a, { metalness: 0.8, roughness: 0.3 })); knob.position.set(4.42, 1.05, -1.1); g.add(knob);
-    // picture frames on west wall
-    for (let i = 0; i < 3; i++) {
-      const fr = this.mesh(new THREE.BoxGeometry(0.04, 0.6, 0.45), this.m(0x3a2a10, { metalness: 0.4, roughness: 0.5 })); fr.position.set(-4.47, 1.9, -1.5 + i * 1.5); g.add(fr);
-      const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.5), this.m([0x2a1a14, 0x1a2420, 0x24141a][i], { roughness: 1 })); pic.position.set(-4.44, 1.9, -1.5 + i * 1.5); pic.rotation.y = Math.PI / 2; g.add(pic);
-    }
-    // wall sconces
-    for (const [x, z, ry] of [[-4.42, -0.75, Math.PI / 2], [-4.42, 2.25, Math.PI / 2], [4.42, 1.5, -Math.PI / 2]]) {
-      const sc = new THREE.Group();
-      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.14, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0xffd9a0, emissive: 0xffa040, emissiveIntensity: 1.2, side: THREE.DoubleSide }));
-      sc.add(shade); sc.position.set(x, 2.1, z); sc.rotation.y = ry; g.add(sc);
-      const pl = new THREE.PointLight(0xff9a40, 2.2, 4.5, 2); pl.position.set(x + Math.sign(-x) * 0.2, 2.1, z); g.add(pl);
-    }
-    // bar back-light
-    const bl = new THREE.PointLight(0xff8a3a, 3.5, 5, 2); bl.position.set(-0.6, 2.2, -3.8); g.add(bl);
+    const blue=new THREE.DirectionalLight(0x80c9ff,1.32);
+    blue.position.set(-4,2,-1.5);g.add(blue);
+    const warm=new THREE.DirectionalLight(0xffab61,1.1);
+    warm.position.set(4,1.7,-2);g.add(warm);
+    const bl=new THREE.PointLight(0xff8a3a,5,5,2);bl.position.set(-.6,2.2,-3.4);g.add(bl);
     scene.add(g);
     return g;
   },
@@ -119,12 +150,14 @@ export const Models = {
     const g = new THREE.Group();
     const wood = this.phys(this.pbr(Tex.wood('table', '#5a3420', '#20100a', 1, 1024, 1024, 17), { roughness: 0.48 }), { clearcoat: 0.55, clearcoatRoughness: 0.28 });
     const top = this.mesh(new RoundedBoxGeometry(1.32, 0.07, 1.32, 3, 0.02), wood); top.position.y = 0.745; g.add(top);
-    const felt = this.mesh(new THREE.PlaneGeometry(1.12, 1.12), this.phys(this.pbr(Tex.felt(), { roughness: 0.96, envMapIntensity: 0.15, normalScale: new THREE.Vector2(0.6, 0.6) }), { sheen: 0.7, sheenRoughness: 0.7, sheenColor: new THREE.Color(0x5aa070) }), false, true);
+    const felt = this.mesh(new THREE.PlaneGeometry(1.12, 1.12), this.phys(this.pbr(Tex.felt(), { roughness: 0.96, envMapIntensity: 0.15, normalScale: new THREE.Vector2(0.6, 0.6) }), { sheen: 0.28, sheenRoughness: 0.85, sheenColor: new THREE.Color(0x20846b) }), false, true);
     felt.material.normalMap.wrapS = felt.material.normalMap.wrapT = THREE.RepeatWrapping; felt.material.normalMap.repeat.set(6, 6);
     felt.rotation.x = -Math.PI / 2; felt.position.y = 0.781; g.add(felt);
     // rim
     const rimMat = this.phys(this.pbr(Tex.wood('rim', '#3a1e0e', '#140804', 1, 512, 256, 29), { roughness: 0.5 }), { clearcoat: 0.7, clearcoatRoughness: 0.22 });
     for (let i = 0; i < 4; i++) {
+      const line=this.mesh(new THREE.BoxGeometry(1.158,.003,.005),this.m(0xd89d47,{metalness:.58,roughness:.34}),false,true);
+      const angle=i*Math.PI/2;line.position.set(Math.sin(angle)*.583,.815,Math.cos(angle)*.583);line.rotation.y=angle;g.add(line);
       const r = this.mesh(new RoundedBoxGeometry(1.36, 0.05, 0.12, 2, 0.02), rimMat);
       const a = i * Math.PI / 2; r.position.set(Math.sin(a) * 0.62, 0.79, Math.cos(a) * 0.62); r.rotation.y = a; g.add(r);
     }
@@ -248,7 +281,12 @@ export const Models = {
   },
   cup() {
     const g = new THREE.Group();
-    const mat = this.pbr(Tex.fabric('leather', '#3a1c10'), { roughness: 0.7, side: THREE.DoubleSide });
+    const mat = this.pbr(Tex.fabric('leather', '#502116'), { roughness: 0.54, side: THREE.DoubleSide });
+    const trim=this.m(0xc78f4a,{metalness:.62,roughness:.35});
+    for(const [r,y] of [[.063,.117],[.064,.105],[.071,.013],[.046,.12]]){
+      const ring=this.mesh(new THREE.TorusGeometry(r,.00145,6,40),trim,false,true);
+      ring.rotation.x=Math.PI/2;ring.position.y=y;g.add(ring);
+    }
     const body = this.mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.12, 36, 1, true), mat); body.position.y = 0.06; g.add(body);
     const cap = this.mesh(new THREE.CircleGeometry(0.062, 20), mat); cap.rotation.x = -Math.PI / 2; cap.position.y = 0.12; g.add(cap);
     const rim = this.mesh(new THREE.TorusGeometry(0.072, 0.006, 8, 40), this.m(0x8a6a2a, { metalness: 1, roughness: 0.35, envMapIntensity: 1.2 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.002; g.add(rim);
@@ -272,7 +310,7 @@ export const Models = {
     const h = 1.1;
     const geo = new THREE.CylinderGeometry(0.33, 0.7, h, 64, 16, true);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { time: { value: 0 }, color: { value: new THREE.Color(0xffd6a0) }, strength: { value: 0.2 } },
+      uniforms: { time: { value: 0 }, color: { value: new THREE.Color(0xffd6a0) }, strength: { value: 0.052 } },
       vertexShader: `varying vec3 vN; varying vec3 vV; varying float vH; varying vec3 vW;
         void main(){ vH = position.y / ${h.toFixed(3)} + 0.5; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz;
           vec4 mv = viewMatrix * wp; vV = -mv.xyz; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * mv; }`,
@@ -310,6 +348,10 @@ export const Models = {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd9a0, emissiveIntensity: 2.2 }));
     bulb.position.y = -0.06; g.add(bulb);
     const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 6), this.m(0x111111)); cable.position.y = 0.72; g.add(cable);
+    for(const [rad,y] of [[.378,-.119],[.36,-.102],[.108,.116]]){
+      const hoop=this.mesh(new THREE.TorusGeometry(rad,.0055,8,64),this.m(0xc38b4d,{metalness:.78,roughness:.27,emissive:0x502303}),false,false);
+      hoop.rotation.x=Math.PI/2;hoop.position.y=y;g.add(hoop);
+    }
     g.userData.bulb = bulb;
     return g;
   },

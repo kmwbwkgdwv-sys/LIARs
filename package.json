@@ -7,7 +7,12 @@
   "scripts": {
     "test": "node test/engine.test.mjs",
     "build:single": "node tools/build-single.mjs",
-    "start": "npx --yes serve ."
+    "start": "npx --yes serve .",
+    "vendor": "node tools/vendor.mjs"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.25.5",
+    "three": "0.160.0"
+  }
 }

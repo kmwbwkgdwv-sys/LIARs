@@ -8,7 +8,7 @@ import { Snd } from './audio.js';
 import { Post } from './post.js';
 
 const SEAT_R = 0.98;
-const EYE = new THREE.Vector3(0, 1.33, 0.0);
+const EYE = new THREE.Vector3(0, 1.33, -0.07);
 const GHOST = new THREE.Vector3(0, 1.85, -0.45);
 const HEAD0 = new THREE.Vector3(0, 1.185, -0.02);   // ふだんの頭の付け根（座席ローカル）
 const CENTER = new THREE.Vector3(0, 0.79, 0);
@@ -23,23 +23,23 @@ export class World {
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.12;
+    r.toneMappingExposure = 1.01;
     const S = this.scene = new THREE.Scene();
     S.background = new THREE.Color(0x070403);
-    S.fog = new THREE.FogExp2(0x0b0705, 0.09);
+    S.fog = new THREE.FogExp2(0x0b131a, 0.066);
     this.camera = new THREE.PerspectiveCamera(70, 1, 0.02, 40);
     S.add(this.camera);
     // lights
-    S.add(new THREE.HemisphereLight(0x6a7590, 0x160c06, 0.5));   // 影側はわずかに青み（ランプの暖色と対比）
+    S.add(new THREE.HemisphereLight(0xb8d9ff, 0xbc7657, 0.74));   // 影側はわずかに青み（ランプの暖色と対比）
     const lamp = this.lamp = Models.lamp(); lamp.position.set(0, 2.05, 0); S.add(lamp);
-    const spot = this.spot = new THREE.SpotLight(0xffd29a, 34, 7, 0.95, 0.55, 1.6);
+    const spot = this.spot = new THREE.SpotLight(0xffd9a6, 12, 7, 1.09, 0.46, 1.6);
     spot.position.set(0, 2.0, 0); spot.target.position.set(0, 0, 0);
     spot.castShadow = true; spot.shadow.mapSize.set(2048, 2048); spot.shadow.bias = -0.00025; spot.shadow.normalBias = 0.01; spot.shadow.radius = 4;
     spot.shadow.camera.near = 0.3; spot.shadow.camera.far = 5;
     S.add(spot, spot.target);
-    this.lampPt = new THREE.PointLight(0xffc080, 3.5, 6, 1.8); this.lampPt.position.set(0, 1.9, 0); S.add(this.lampPt);
+    this.lampPt = new THREE.PointLight(0xffcf9a, 2.35, 6, 1.8); this.lampPt.position.set(0, 1.9, 0); S.add(this.lampPt);
     this.flashLight = new THREE.PointLight(0xffc870, 0, 6, 2); S.add(this.flashLight);
-    Models.room(S);
+    this.club = Models.room(S);
     const table = this.tableObj = Models.table(); S.add(table);
     // 酒場そのものを映り込み（環境マップ）として撮影する → 金属・ガラス・瞳がリアルに反射
     if (!window.__lowgfx) try {
@@ -51,10 +51,10 @@ export class World {
       pm.dispose();
     } catch (e) { console.warn('env capture failed', e); S.position.y = 0; }
     // dust motes in light cone
-    const dg = new THREE.BufferGeometry(), N = 260, pos = new Float32Array(N * 3);
+    const dg = new THREE.BufferGeometry(), N = 86, pos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, rr = Math.random() * 0.9; pos[i * 3] = Math.cos(a) * rr; pos[i * 3 + 1] = 0.9 + Math.random() * 1.1; pos[i * 3 + 2] = Math.sin(a) * rr; }
     dg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffe0b0, size: 0.006, transparent: true, opacity: 0.5, depthWrite: false }));
+    this.dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xffe0b0, size: 0.0024, transparent: true, opacity: 0.17, depthWrite: false }));
     S.add(this.dust);
     // ランプの光の筋（ランプと一緒に揺れる）とタバコの煙（環境マップの撮影後に追加）
     this.beam = Models.lightBeam(); this.beam.position.y = (1.93 - 2.05) - this.beam.userData.h / 2; lamp.add(this.beam);
@@ -95,7 +95,7 @@ export class World {
     this.vmLeft = new THREE.Group(); this.vmLeft.visible = false; this.vm.add(this.vmLeft);
     this.vmChar = -1;
     this.vmScale = 1;
-    this.vmLight = new THREE.PointLight(0xfff0e0, 0.35, 1.2, 2); this.vmLight.position.set(0.1, 0.3, 0.05); this.camera.add(this.vmLight);
+    this.vmLight = new THREE.PointLight(0xfff0e0, 0.54, 1.2, 2); this.vmLight.position.set(0.1, 0.3, 0.05); this.camera.add(this.vmLight);
     this.post = null;
     this.quality = 'high';
     // particles for mist
@@ -115,7 +115,7 @@ export class World {
     this.onSelect = null;
     this.setupInput();
     try { this.post = new Post(r, S, this.camera); } catch (e) { console.warn('post disabled', e); this.post = null; }
-    this.setQuality(window.__lowgfx ? 'low' : 'high');
+    this.setQuality(window.__lowgfx ? 'low' : mobile ? 'medium' : 'high');
     window.addEventListener('resize', () => this.resize());
   }
 
@@ -169,7 +169,7 @@ export class World {
   setQuality(q) {
     this.quality = q;
     const dpr = window.devicePixelRatio || 1;
-    this.pr = window.__lowgfx ? 0.5 : (q === 'high' ? Math.min(dpr, 2) : q === 'medium' ? Math.min(dpr, 1.4) : 1);
+    this.pr = window.__lowgfx ? 0.5 : (q === 'high' ? Math.min(dpr, this.mobile ? 1.65 : 2, Math.sqrt(4100000 / (innerWidth*innerHeight))) : q === 'medium' ? Math.min(dpr, 1.4) : 1);
     this.renderer.setPixelRatio(this.pr);
     const shadows = q !== 'low';
     if (this.renderer.shadowMap.enabled !== shadows) {
@@ -178,8 +178,11 @@ export class World {
     }
     const ms = q === 'high' ? 2048 : 1024;
     if (this.spot.shadow.mapSize.x !== ms) { this.spot.shadow.mapSize.set(ms, ms); if (this.spot.shadow.map) { this.spot.shadow.map.dispose(); this.spot.shadow.map = null; } }
-    this.usePost = !!this.post && q !== 'low';
-    if (this.post) { this.post.bloom.enabled = q === 'high'; this.post.ao.enabled = q === 'high'; this.post.film.uniforms.ca.value = q === 'high' ? 0.0018 : 0.0; }
+    // Keep the native antialiasing on phones at medium quality, avoiding
+    // multisampled floating-point targets and an extra full-screen copy.
+    this.usePost = !!this.post && (q === 'high' || (q === 'medium' && !this.mobile));
+    if(this.post && !this.usePost) this.post.setSize(2,2,1);
+    if (this.post) { this.post.bloom.enabled = q === 'high'; this.post.ao.enabled = q === 'high'; this.post.film.uniforms.ca.value = q === 'high' ? 0.00032 : 0.0; }
     this.resize();
   }
 
@@ -246,12 +249,12 @@ export class World {
   resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
     this.renderer.setSize(w, h, false);
-    if (this.post) this.post.setSize(w, h, this.pr || 1);
+    if (this.usePost) this.post.setSize(w, h, this.pr || 1);
     const asp = w / h;
     this.camera.aspect = asp;
-    const hfov = 74;
+    const hfov = 99;
     let v = 2 * Math.atan(Math.tan((hfov * Math.PI / 180) / 2) / asp) * 180 / Math.PI;
-    this.vfov = clamp(v, 52, 92);
+    this.vfov = clamp(v, 55, 85);
     this.camera.fov = this.vfov;
     this.camera.updateProjectionMatrix();
     this.layoutHand();
@@ -350,7 +353,7 @@ export class World {
     const n = s && s.av && !this.ghost ? s.av.nkLen : 0;
     return 1.7 + 1.35 * clamp(n / 0.3, 0, 1);
   }
-  defaultPitch() { return this.camera.aspect < 0.85 ? -0.14 : -0.3; }
+  defaultPitch() { return this.camera.aspect < 0.85 ? -0.165 : -0.215; }
   seatLocal(i, x, y, z) { return this.seats[i].g.localToWorld(new THREE.Vector3(x, y, z)); }
 
   // ---------- sync (non-animated state) ----------
@@ -458,7 +461,20 @@ export class World {
     this.handCards = cards.map((f, i) => {
       const obj = Models.card(f);
       obj.userData.idx = i;
-      obj.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material = o.material; } });
+      obj.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+      // Local hand lighting stays readable at every viewing angle.
+      const front=obj.userData.front;
+      this.handMaterials ||= {};
+      if(!this.handMaterials[f]){
+        const face=front.material.clone();
+        face.emissiveMap=face.map;face.emissive.set(0xfff5e8);face.emissiveIntensity=.21;
+        face.clearcoat=.08;
+        this.handMaterials[f]=face;
+        const raised=face.clone();
+        raised.emissive.set(0xffdca2);raised.emissiveIntensity=.57;
+        this.handMaterials[f+'-raised']=raised;
+      }
+      front.material=this.handMaterials[f];
       this.vm.add(obj);
       return { obj, f, lift: 0 };
     });
@@ -475,7 +491,7 @@ export class World {
     const halfH = d * Math.tan(this.vfov * Math.PI / 360);
     const halfW = halfH * this.camera.aspect;
     const portrait = this.camera.aspect < 0.85;
-    const R = 0.42, step = 0.13;
+    const R = 0.42, step = 0.136;
     // 扇の幅（倍率1のとき）
     const amax = (n - 1) / 2 * step;
     const fanW = 2 * Math.sin(amax) * R + CARD_W * Math.cos(amax) + CARD_H * Math.sin(amax);
@@ -493,7 +509,7 @@ export class World {
     const baseY = -halfH + margin - low;
     this.handCards.forEach((c, i) => {
       const a = (i - (n - 1) / 2) * step;
-      c.base = { x: Math.sin(a) * R * sc, y: baseY + (Math.cos(a) * R - R) * sc, z: -d - i * 0.0015, rz: -a * 0.9, sc };
+      c.base = { x: Math.sin(a) * R * sc, y: baseY + (Math.cos(a) * R - R) * sc, z: -d + (i - (n-1)/2) * 0.0026, rz: -a * 0.9, sc };
     });
     this.handCardH = CARD_H * sc;
     // 手札の上端（画面下からのpx）をCSSに渡し、ボタン類を手札の上に置く
@@ -521,11 +537,12 @@ export class World {
       if (!c.base) continue;
       const tl = this.selected.has(i) ? 1 : 0;
       c.lift += (tl - c.lift) * k;
+      c.obj.userData.front.material=this.handMaterials[c.f+(tl ? '-raised' : '')];
       const b = c.base;
       this.handDownS = (this.handDownS || 0) + ((this.handDown || 0) - (this.handDownS || 0)) * k * 0.6;
       c.obj.scale.setScalar(b.sc);
-      c.obj.position.set(b.x, b.y + c.lift * 0.03 * b.sc - this.handDownS * (this.handCardH || 0.1) * 0.35 + (this.handHide || 0) * -0.25, b.z + c.lift * 0.01);
-      c.obj.rotation.set(-0.2, 0, b.rz);
+      c.obj.position.set(b.x, b.y + c.lift * 0.03 * b.sc - this.handDownS * (this.handCardH || 0.1) * 0.35 + (this.handHide || 0) * -0.25, b.z + c.lift * 0.0006);
+      c.obj.rotation.set(-0.025, 0, b.rz);
       c.obj.visible = !(this.handHide >= 0.99);
     }
   }
@@ -1389,7 +1406,7 @@ export class World {
     // 首を伸ばして他人に近づくと、自分の手札（ビューモデル）が相手の体に隠れてしまうので、
     // カメラを中心に縮めて手前に寄せる（見た目の大きさ・位置は同じまま）
     const vmS = meS && meS.av && !this.ghost ? 1 - 0.62 * clamp((meS.av.nkLen - 0.04) / 0.36, 0, 1) : 1;
-    if (Math.abs(vmS - this.vmScale) > 1e-4) { this.vmScale = vmS; this.vm.scale.setScalar(vmS); this.vmLight.intensity = 0.35 * vmS * vmS; }
+    if (Math.abs(vmS - this.vmScale) > 1e-4) { this.vmScale = vmS; this.vm.scale.setScalar(vmS); this.vmLight.intensity = 0.54 * vmS * vmS; }
     if (meS && meS.av && !this.ghost) {
       const out = meS.av.nkLen > 0.02;
       if (meS.av.root.visible !== out) { meS.av.root.visible = out; meS.av.head.visible = !out; if (this.st) this.sync(this.st, this.priv); }
@@ -1401,9 +1418,11 @@ export class World {
     this.updateHand(dt);
     // lamp flicker
     const fl = 1 + (Math.random() < 0.02 ? -0.25 : 0) + Math.sin(this.time * 13) * 0.015;
-    this.spot.intensity = 38 * fl; this.lampPt.intensity = 3.5 * fl;
+    this.spot.intensity = 8.5 * fl; this.lampPt.intensity = 1.82 * fl;
     this.lamp.rotation.z = Math.sin(this.time * 0.6) * 0.015;
     this.dust.rotation.y += dt * 0.02;
+    this.club.userData.rainTime.value=this.time;
+    for(const pane of this.club.userData.rain) pane.visible=this.quality!=='low';
     this.beam.material.uniforms.time.value = this.time;
     this.updateSmoke(dt);
     // camera

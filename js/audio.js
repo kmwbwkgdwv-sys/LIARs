@@ -56,6 +56,21 @@ export const Snd = {
     src.connect(lp); lp.connect(g); src.start();
     const hum = c.createOscillator(); hum.frequency.value = 55; const hg = c.createGain(); hg.gain.value = 0.012;
     hum.connect(hg); hg.connect(this.master); hum.start();
+    // Distant rain on the windows, decorrelated left and right.
+    const rain=c.createBufferSource();
+    rain.buffer=c.createBuffer(2,c.sampleRate*4,c.sampleRate);
+    for(let ch=0;ch<2;ch++){
+      const samples=rain.buffer.getChannelData(ch);
+      let pink=0;
+      for(let i=0;i<samples.length;i++){
+        pink=.958*pink+.042*(Math.random()*2-1);
+        samples[i]=pink*.92+(Math.random()-.5)*.075;
+      }
+    }
+    rain.loop=true;
+    const damp=c.createBiquadFilter();damp.type='lowpass';damp.frequency.value=2500;
+    const level=c.createGain();level.gain.value=.49;
+    rain.connect(damp);damp.connect(level);level.connect(g);rain.start();
     this.amb = { g, hg };
     const clink = () => {
       if (!this.ctx) return;
